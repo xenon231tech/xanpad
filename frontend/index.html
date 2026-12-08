@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xanpad — Launch a real GRC20 memecoin on Gno.land</title>
+<meta name="description" content="Xanpad is a bonding-curve memecoin launchpad on Gno.land (Onyx testnet). Every launched token is a real GRC20 coin with its own bonding-curve pool. Testnet play money only.">
+<meta property="og:title" content="Xanpad — Launch a real GRC20 memecoin on Gno.land">
+<meta property="og:description" content="Xanpad is a bonding-curve memecoin launchpad on Gno.land (Onyx testnet). Every launched token is a real GRC20 coin with its own bonding-curve pool. Testnet play money only.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xanpad-xenon231techs-projects.vercel.app/">
+<meta property="og:image" content="https://xanpad-xenon231techs-projects.vercel.app/assets/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Xanpad — Launch a real GRC20 memecoin on Gno.land">
+<meta name="twitter:description" content="Xanpad is a bonding-curve memecoin launchpad on Gno.land (Onyx testnet). Every launched token is a real GRC20 coin with its own bonding-curve pool. Testnet play money only.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <!-- ============ HEADER (same on all screens) ============ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="#" class="brand" id="brandHome">
+        <span class="brand-tile"><img class="brand-logo" src="assets/logo.png" alt="Xanpad logo" width="44" height="44"></span>
+        <span class="brand-word">XANPAD</span>
+      </a>
+      <div class="bracket-links">
+        <div class="bracket-row">
+          <button type="button" class="bracket-link" id="linkTwitter">[twitter]</button>
+          <button type="button" class="bracket-link" id="linkSupport">[support]</button>
+        </div>
+        <div class="bracket-row">
+          <button type="button" class="bracket-link" id="linkTelegram">[telegram]</button>
+          <button type="button" class="bracket-link" id="linkHow">[how it works]</button>
+        </div>
+      </div>
+      <p class="platform-fees hidden" id="platformFeesLine">Platform fees: <strong id="platformFeesAmount">—</strong><span id="claimPlatformWrap"> · <button type="button" class="link-btn" id="claimPlatformBtn">Claim platform fees</button></span></p>
+      <p class="topbar-rpc" id="rpcLabel">RPC: —</p>
+    </div>
+
+    <div class="header-pills">
+      <div class="activity-pill pill-sell" id="tickerSellPill" title="Latest sells">
+        <span class="pill-avatar" id="pillSellAvatarL">·</span>
+        <div class="pill-track-wrap"><div class="pill-track" id="pillSellsTrack"></div></div>
+        <span class="pill-avatar" id="pillSellAvatarR">·</span>
+      </div>
+      <div class="activity-pill pill-create" id="tickerCreatePill" title="Latest token launches">
+        <span class="pill-avatar" id="pillCreateAvatarL">·</span>
+        <div class="pill-track-wrap"><div class="pill-track" id="pillCreatesTrack"></div></div>
+        <span class="pill-avatar" id="pillCreateAvatarR">·</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-connect" id="connectBtn">Connect Wallet</button>
+    </div>
+  </header>
+
+  <p class="status-line" id="statusLine">Loading…</p>
+
+  <main class="main">
+    <!-- ============ LAUNCHES VIEW ============ -->
+    <section id="viewLaunches">
+      <div class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">Bonding-curve memecoin launcher · Gno.land</p>
+          <h1>Launch a real coin,<br><span class="h1-accent">not a ledger entry.</span></h1>
+          <p class="hero-sub">Every Xanpad token is a real GRC20 coin — its own token realm
+            plus its own bonding-curve pool — so it can live in your Adena
+            wallet like any other coin. Pick a name, file a launch request
+            for 15 GNOT, and your token and pool deploy automatically within minutes.
+            Every trade costs 1%, split 50/50 between the creator and the
+            platform.</p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-create" id="heroLaunchBtn">Create a Coin</button>
+            <button type="button" class="btn btn-outline" id="heroExploreBtn">Explore launches ↓</button>
+          </div>
+          <p class="hero-note">Testnet play money only. A launch is two steps — your request, then the deployer deploys the token and pool — because a Gno realm cannot deploy another realm. No one-click on-chain launch exists, and this site will not pretend otherwise.</p>
+          <dl class="stats-strip">
+            <div><dt>Tokens launched</dt><dd id="statTokens">—</dd></div>
+            <div><dt>Trades</dt><dd id="statTrades">—</dd></div>
+            <div><dt>Volume</dt><dd id="statVolume" class="money">—</dd></div>
+            <div><dt>Fees collected</dt><dd id="statFees" class="money">—</dd></div>
+          </dl>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img src="assets/logo.png" alt="" width="420" height="420">
+        </div>
+      </div>
+
+      <div class="trending hidden" id="trendingSection">
+        <h2 class="section-title">Top 4 Coin in this Week</h2>
+        <div class="top4-grid" id="trendingGrid"></div>
+        <div class="see-all-row">
+          <button type="button" class="see-all" id="seeAllBtn">SEE ALL COINS <span class="see-all-line"></span> --&gt;</button>
+        </div>
+      </div>
+
+      <div class="feed-head">
+        <h2 class="section-title">Live launches</h2>
+        <div class="feed-tools">
+          <div class="feed-search">
+            <input type="search" id="searchInput" placeholder="Search name or symbol…" aria-label="Search launches">
+          </div>
+          <select id="sortSelect" aria-label="Sort launches">
+            <option value="newest">Newest first</option>
+            <option value="mcap">Market cap ↓</option>
+            <option value="price">Price ↓</option>
+            <option value="trades">Most traded</option>
+          </select>
+          <button type="button" class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
+        </div>
+      </div>
+      <p class="grid-count" id="gridCount">Loading…</p>
+      <div class="token-grid" id="tokenGrid"></div>
+
+      <div class="how-strip" id="howStrip">
+        <h2 class="section-title">How it works</h2>
+        <ol class="how-steps">
+          <li><span class="how-num">1</span><strong>Request</strong><span>Pick a name and symbol, pay 15 GNOT. Your request is public on-chain and refundable until it is fulfilled.</span></li>
+          <li><span class="how-num">2</span><strong>Deployed</strong><span>The deployer deploys your token realm and its bonding-curve pool, then registers the token. A Gno realm cannot deploy another realm, so this step runs off-chain.</span></li>
+          <li><span class="how-num">3</span><strong>Trade</strong><span>Every buy pushes the price up, every sell pulls it down — a bonding curve prices each trade, no pool to seed. Tokens are real GRC20 coins in your Adena wallet.</span></li>
+          <li><span class="how-num">4</span><strong>Earn</strong><span>Creators earn 0.5% of every trade in their token, claimable any time from the token page.</span></li>
+        </ol>
+      </div>
+
+      <div class="faq-strip">
+        <h2 class="section-title">Frequently asked questions</h2>
+        <div class="faq-list">
+          <details>
+            <summary>What is Xanpad?</summary>
+            <p>A bonding-curve memecoin launcher on Gno.land (Onyx testnet). Anyone can request a launch, and every launched token is a real GRC20 coin — its own token realm plus its own bonding-curve pool — tradable from the first block on a constant-product curve, with no liquidity pool to seed and no counterparty needed.</p>
+          </details>
+          <details>
+            <summary>Why is a launch two steps?</summary>
+            <p>Because a Gno realm cannot deploy another realm. Step one: you file an on-chain launch request for exactly 15 GNOT. Step two: the deployer deploys your token realm and pool realm off-chain and registers the token. Your request is public and refundable until it is fulfilled, and the token only appears here once it is really deployed.</p>
+          </details>
+          <details>
+            <summary>How much does it cost to launch a token?</summary>
+            <p>Exactly 15 GNOT to file the request — no other launch fees. A new token starts at 0.0300 ugnot with a 30 GNOT market cap and a total supply of 1,000,000,000 whole tokens, all minted to its pool.</p>
+          </details>
+          <details>
+            <summary>How is the price set?</summary>
+            <p>By the bonding curve: the price is the ratio of the pool&rsquo;s GNOT backing to the token supply. Every buy pushes the price up and every sell pulls it down. The price is the same for everyone at any moment.</p>
+          </details>
+          <details>
+            <summary>Why do I have to approve before selling?</summary>
+            <p>Your tokens are real GRC20 coins in your wallet, not numbers in a launchpad ledger — so the pool can only move them with your permission. Selling asks for one Approve (letting the pool pull your tokens) and then the Sell. Buys need no approval: you send GNOT and the pool sends you tokens.</p>
+          </details>
+          <details>
+            <summary>How do creators earn?</summary>
+            <p>Every trade costs 1%, split 50/50: 0.5% goes to the token creator and 0.5% to the platform. Creator fees accrue per token and can be claimed any time from the token page.</p>
+          </details>
+          <details>
+            <summary>Is this real money?</summary>
+            <p>No. Xanpad runs on the Gno.land Onyx testnet — all GNOT here is testnet play money with no real value. Sells must be whole-token amounts, and trade history keeps the last 100 trades.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ACTIVITY VIEW ============ -->
+    <section id="viewActivity" class="hidden">
+      <div class="section-head">
+        <h2 class="section-title">Activity</h2>
+        <p>Every trade on the launchpad, newest first — real buy and sell events recorded on-chain by the registry.</p>
+      </div>
+      <div class="table-card">
+        <table class="activity-table">
+          <thead><tr><th>Trader</th><th>Token</th><th>Side</th><th>GNOT</th><th>Tokens</th><th>Price</th><th>Block</th></tr></thead>
+          <tbody id="activityBody"></tbody>
+        </table>
+        <p class="table-foot" id="activityFoot"></p>
+      </div>
+    </section>
+
+    <!-- ============ LAUNCH VIEW ============ -->
+    <section id="viewLaunch" class="hidden">
+      <div class="launch-layout">
+        <div class="launch-side" aria-hidden="true">XANPAD</div>
+        <div class="launch-main">
+          <div class="section-head">
+            <h2 class="section-title">Create a Coin</h2>
+            <p>One token, one curve. It costs exactly 15 GNOT to file the request, and the token starts at 0.0300 ugnot with a 30 GNOT market cap. You earn 0.5% of every trade in your token, claimable any time.</p>
+            <p class="two-step-note"><strong>Two steps, honestly:</strong> (1) you file the request on-chain below — it is public and refundable until fulfilled; (2) the deployer deploys your token realm and pool realm and registers the token, and it appears on the Launches page. A Gno realm cannot deploy another realm, so there is no one-click on-chain launch.</p>
+          </div>
+          <form id="launchForm" class="launch-card">
+            <div class="field">
+              <label for="launchName">NAME:</label>
+              <input type="text" id="launchName" maxlength="32" required>
+            </div>
+            <div class="field">
+              <label for="launchSymbol">TICKER:</label>
+              <input type="text" id="launchSymbol" maxlength="8" required>
+            </div>
+            <div class="field">
+              <label for="launchDescription">DESCRIPTION:</label>
+              <textarea id="launchDescription" maxlength="280" rows="3"></textarea>
+              <p class="field-hint">Shown on the token card. No | or newlines. 280 characters max.</p>
+            </div>
+            <div class="field">
+              <label for="launchImageFile">IMAGE :</label>
+              <input type="file" id="launchImageFile" accept="image/png,image/jpeg,image/webp,image/gif">
+              <p class="field-hint" id="uploadStatus">Upload a square image (PNG, JPG, WebP or GIF, max 4 MB). It is stored on the site and shown on the token card.</p>
+              <div class="image-preview hidden" id="imagePreviewWrap">
+                <img id="launchImagePreview" alt="Token image preview">
+                <button type="button" class="link-btn" id="removeImageBtn">Remove image</button>
+              </div>
+            </div>
+            <button type="button" class="more-options" id="moreOptionsLink">show more options</button>
+            <div class="more-options-body hidden" id="moreOptions">
+              <div class="field">
+                <label for="launchImageUrl">IMAGE URL:</label>
+                <input type="url" id="launchImageUrl" maxlength="500">
+                <p class="field-hint">https only, ending in .png, .jpg, .jpeg, .webp or .gif — or a Vercel Blob URL. An uploaded image takes priority over this field.</p>
+              </div>
+              <div class="fee-box">
+                <div><span>Request fee</span><strong>15 GNOT</strong></div>
+                <div><span>Total supply</span><strong>1,000,000,000</strong></div>
+                <div><span>Starting price</span><strong>0.0300 ugnot / token</strong></div>
+                <div><span>Trade fee</span><strong>1% · 0.5% to you</strong></div>
+              </div>
+            </div>
+            <p class="form-status" id="launchStatus"></p>
+            <button type="submit" class="btn btn-create btn-lg" id="launchBtn">CREATE A COIN</button>
+            <p class="cost-line">Cost To Deploy: 15 GNOT + deployer step — your request is filed on-chain, then the deployer deploys your token realm and pool. No hidden fees.</p>
+          </form>
+
+          <div class="requests-section hidden" id="requestsSection">
+            <div class="section-head-row">
+              <h2 class="section-title">Pending launch requests</h2>
+              <span class="section-note" id="requestsCount"></span>
+            </div>
+            <p class="requests-note">Requests deploy automatically. A request you filed yourself can be cancelled here for a full 15 GNOT refund.</p>
+            <div class="requests-list" id="requestsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SUCCESS VIEW ============ -->
+    <section id="viewSuccess" class="hidden">
+      <div class="success-wrap">
+        <img class="success-art" src="assets/logo.png" alt="" width="260" height="260">
+        <h2 class="success-title">COIN CREATED<br>SUCCESSFULLY</h2>
+        <p class="success-sub" id="successText">Your launch request is on-chain.</p>
+        <div class="success-actions">
+          <button type="button" class="btn btn-create" id="successGoLaunches">See launches</button>
+          <button type="button" class="btn btn-outline" id="successGoLaunch">File another request</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ TOKEN DETAIL MODAL ============ -->
+<div class="modal hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailName">
+  <div class="modal-card">
+    <button type="button" class="modal-close" id="detailCloseBtn" aria-label="Close">×</button>
+    <div class="detail-head">
+      <div class="symbol-tile" id="detailTile">?</div>
+      <div>
+        <h3 id="detailName">—</h3>
+        <p class="detail-sub"><span id="detailSymbol">—</span> · real GRC20 coin · launched at block <span id="detailHeight">—</span></p>
+        <p class="detail-desc" id="detailDescription">—</p>
+        <p class="detail-creator">Creator <code id="detailCreator">—</code></p>
+      </div>
+    </div>
+    <div class="detail-stats">
+      <div><span>Price</span><strong id="detailPrice">—</strong></div>
+      <div><span>Market cap</span><strong id="detailMcap">—</strong></div>
+      <div><span>Pool backing</span><strong id="detailPool">—</strong></div>
+      <div><span>Traders</span><strong id="detailTraders">—</strong></div>
+      <div><span>Trades</span><strong id="detailTrades">—</strong></div>
+      <div><span>Volume</span><strong id="detailVolume">—</strong></div>
+    </div>
+    <div class="detail-chart">
+      <p class="chart-title">Price since launch <span id="detailChange"></span></p>
+      <div id="detailChart" class="chart"></div>
+      <p class="chart-note" id="detailHistoryNote"></p>
+    </div>
+    <div class="trade-box">
+      <div class="trade-col">
+        <h4>Buy</h4>
+        <label class="trade-label" for="buyAmount">You pay (GNOT)</label>
+        <input type="number" id="buyAmount" min="0.001" step="0.001" value="1">
+        <p class="trade-quote" id="buyQuote">Enter an amount to see the quote.</p>
+        <button type="button" class="btn btn-create" id="buyBtn">Buy</button>
+      </div>
+      <div class="trade-col">
+        <h4>Sell</h4>
+        <label class="trade-label" for="sellAmount">You sell (whole tokens)</label>
+        <input type="number" id="sellAmount" min="1" step="1" value="1000">
+        <p class="trade-quote" id="sellQuote">Enter an amount to see the quote.</p>
+        <p class="trade-hint" id="sellHint">Selling first asks Adena to approve the pool to move your tokens, then sells. Whole tokens only.</p>
+        <button type="button" class="btn btn-outline" id="sellBtn">Sell</button>
+      </div>
+    </div>
+    <p class="detail-balance">Your balance: <strong id="yourBalance">—</strong> · <span id="claimLine">Creator fees: —</span></p>
+    <p class="detail-realms">Token realm <code id="detailTokenPath">—</code> · Pool realm <code id="detailPoolPath">—</code></p>
+    <div class="detail-actions">
+      <button type="button" class="btn btn-ghost hidden" id="claimBtn">Claim creator fees</button>
+      <button type="button" class="btn btn-ghost" id="copyLinkBtn">Copy token link</button>
+      <button type="button" class="btn btn-ghost" id="copyTokenPathBtn">Copy token realm path</button>
+      <p class="form-status" id="detailStatus"></p>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

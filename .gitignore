@@ -1,0 +1,11 @@
+# Xanpad — local-only ignores (never pushed)
+__pycache__/
+*.pyc
+*.log
+deploy-log-*.json
+tx-*.json
+txencode
+deploy/build/
+docs/
+frontend/assets/
+frontend/favicon.png
