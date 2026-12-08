@@ -1,14 +1,14 @@
 # Xanpad — DoraHacks submission draft
 
-**Status: LIVE on Onyx (v2 registry) — XAN + K + KOMODO launched, website
-live, not submitted yet (user has not tapped Submit for Review).**
-CENDRA (Cendrawasih) launch in progress 8 Dec ~20:18 WIB — token count
-becomes 4 once verified live. All realms green (`gno test` 28/28) and
-the local gnodev e2e passes 98/98 (v1 twice, v2 once). The v2 registry
-is deployed (creation fee **15 GNOT**), XAN + K + KOMODO are live on it,
-the website is live on Vercel with 45 features (batch 6 + 38-feature
-batch 2 + Explorer + round 8). Still needed: GitHub sync push of the new
-frontend code (needs user's approval), then the user submits the form
+**Status: LIVE on Onyx (v2 registry) — XAN + K + KOMODO + CENDRA launched,
+website live, not submitted yet (user has not tapped Submit for
+Review).** TokenCount 4, Stats (4, 1, 1000000, 60010000). All realms
+green (`gno test` 28/28) and the local gnodev e2e passes 98/98 (v1
+twice, v2 once). The v2 registry is deployed (creation fee **15
+GNOT**), XAN + K + KOMODO + CENDRA are live on it, the website is live
+on Vercel with 45 features (batch 6 + 38-feature batch 2 + Explorer +
+round 8). Still needed: small GitHub sync push (README/SUBMISSION now
+say 4 tokens — needs user's approval), then the user submits the form
 (deadline 18 Dec 2026 08:00 WIB). The v1 registry (0.01 GNOT fee) and
 its XAN/K realms are abandoned on-chain — still there, cannot be
 deleted, no longer used.
@@ -99,13 +99,12 @@ internal ledger, no fake balances.
   → 31,945,788 tokens; sell half → net 498,004; creator fees 7,515
   and platform fees 15,007,515 claimed exactly under the v2 15 GNOT
   creation fee), plus a real GRC20 Transfer between wallets.
-- Live on Onyx (v2 registry): XAN, K, and KOMODO launched 8 Dec 2026,
-  each a real GRC20 token + bonding-curve pool realm; TokenCount 3,
-  Stats (3 tokens, 1 trade, 1 GNOT volume, 45.01 GNOT fees),
-  `PlatformFees()` 45,000,000 ugnot (the three 15 GNOT creation fees,
-  claimable). Creator of all three v2 tokens is the deployer wallet
-  (the only wallet the build environment can sign with). A fourth
-  token, CENDRA, was launching at the time of writing.
+- Live on Onyx (v2 registry): XAN, K, KOMODO, and CENDRA launched 8 Dec
+  2026, each a real GRC20 token + bonding-curve pool realm; TokenCount 4,
+  Stats (4 tokens, 1 trade, 1 GNOT volume, 60.01 GNOT fees),
+  `PlatformFees()` 60,000,000 ugnot (the four 15 GNOT creation fees,
+  claimable). Creator of all four v2 tokens is the deployer wallet
+  (the only wallet the build environment can sign with).
 - The frontend reads the chain directly (qeval) and writes through
   Adena — no mock data anywhere. Token images upload to a public
   Vercel Blob store and are stored on-chain per token. The site also
@@ -156,8 +155,8 @@ internal ledger, no fake balances.
 - [x] Website batch 2 (38 features) live 8 Dec ~19:17 WIB, deployment `dpl_CLMzse38CEFJWMf65izH763t2nbL`
 - [x] Explorer page live 8 Dec ~19:45 WIB, deployment `dpl_Dx7qpkoXqMRVey3XBw3sb4ebUxo5`
 - [x] Website round 8 (6 features) live 8 Dec ~20:15 WIB, deployment `dpl_DrrUtBFYrV59KtFHbonnipiDJ2tQ`
-- [ ] CENDRA launch in progress 8 Dec ~20:18 WIB — update token count to 4 in this file + the form once verified live
-- [ ] GitHub sync push of batch-6 / batch-2 / Explorer / round-8 frontend code (needs user's approval, one batched push)
+- [x] CENDRA (Cendrawasih) launched 8 Dec 2026 ~20:26 WIB (request `msJNqMAAG0q6bIoFSwYyi/vl3WGV7Qn2p4He/D78F8w=`, height 1712802; token addpkg `YPLnqNbwGurytCjg8/cO71qbPGoNk0vvNEMnqiGUrpU=`, height 1712811; pool addpkg `/vVmriK88NDEGN2JnM7t02lnCXJso3oX3b1XV+B3uj8=`, height 1712845; RegisterToken `w4xgSNwcfC8NTyorb0aKijedUarDZsQIVaL5sk7tmQY=`, height 1712877; pool `g12699pk67957sjmvh8k2yk6gpcl87qlnrq42q8r`; cost 21.6446 GNOT total) — TokenCount 4, Stats (4,1,1000000,60010000), PlatformFees 60,000,000 ugnot, balance 286.740060 GNOT, sequence 66
+- [ ] Small GitHub sync push: README/SUBMISSION now say 4 tokens (CENDRA live) — needs user's approval, one batched push
 - [x] Vercel deploy: https://xanpad-xenon231techs-projects.vercel.app/ — production URL 200, SSO off, deployment `dpl_FCTdPurhrFzjXssEiYiNikstWdap`
 - [x] Demo video: 93.0s, 1920×1080, English Piper narration, real live v2 screenshots + real 1-GNOT XAN buy (tx `+FrlmTYsF8FhnZEVwnOaVqrpFhVbyUnla8ytj9cEBvM=`, height 1703271); hosted at https://xanpad-xenon231techs-projects.vercel.app/demo-video.mp4 (SHA-256 verified); user uploads to YouTube
 - [x] GitHub repo created by user; text files pushed (one batched push, commit `5e20716`); repo description set

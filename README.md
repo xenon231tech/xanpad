@@ -1,8 +1,8 @@
 # Xanpad — a REAL GRC20 memecoin launchpad on Gno.land
 
-**Status: LIVE on Onyx (v2 registry) — XAN, K + KOMODO launched, website live with 45 features + Explorer, demo video on YouTube. CENDRA (Cendrawasih) launch in progress — request pending on-chain, token not live yet.**
+**Status: LIVE on Onyx (v2 registry) — XAN, K, KOMODO + CENDRA launched, website live with 45 features + Explorer, demo video on YouTube.**
 The v2 registry (`xanpad_registry_v2`, creation fee **15 GNOT**) is deployed
-and enabled; XAN, K and KOMODO are live on it with real GRC20 tokens and pools.
+and enabled; XAN, K, KOMODO and CENDRA are live on it with real GRC20 tokens and pools.
 The v1 registry (`xanpad_registry`, 0.01 GNOT fee) and its XAN/K realms are
 **abandoned** — still on-chain (deployed realms cannot be deleted), but no
 longer used by the website. See [Live deployment](#live-deployment).
@@ -344,33 +344,42 @@ number is a live qeval/RPC read. Feature backlog:
   Indonesia that eats deer for breakfast — now a memecoin on
   Gno.land." TokenCount 3 after launch; pool holds the full 1e15
   base units.
-- **Verified live (8 Dec 2026, after KOMODO):** TokenCount 3,
-  RequestCount 0, Stats `(3, 1, 1000000, 45010000)` — 3 tokens, 1 trade,
-  1 GNOT volume, 45.01 GNOT fees (the 45,000,000 ugnot is the three
-  15 GNOT creation fees, now claimable platform fees;
-  `PlatformFees() == 45000000`). XAN price 0.032012 ugnot (priceMicro
-  32012), MC 32.012 GNOT after the real 1-GNOT demo buy; creator fees
-  on XAN 5,000 ugnot. All six token/pool realms gnoweb 200.
-- **CENDRA (launching, not live yet):** name Cendrawasih, symbol CENDRA,
-  "The bird of paradise from Papua — feathers so bright they look
-  painted by the sky itself. Now a memecoin on Gno.land." Request
-  pending on-chain at height 1712802 (filed 8 Dec ~20:18 WIB); the
-  deployer is launching it — TokenCount still 3 until it registers.
-- **Creator note:** v2 XAN + K were filed by the **hunting wallet**
-  (the only wallet this environment can sign with), so the creator of
-  both v2 tokens is the hunting wallet
+- **Verified live (8 Dec 2026, after CENDRA):** TokenCount 4,
+  RequestCount 0, Stats `(4, 1, 1000000, 60010000)` — 4 tokens, 1 trade,
+  1 GNOT volume, 60.01 GNOT fees (the 60,000,000 ugnot is the four
+  15 GNOT creation fees; `PlatformFees() == 60005000` including the
+  5,000 ugnot platform share of the demo trade fee). XAN price
+  0.032012 ugnot (priceMicro 32012), MC 32.012 GNOT after the real
+  1-GNOT demo buy; creator fees on XAN 5,000 ugnot. All eight
+  token/pool realms gnoweb 200.
+- **CENDRA (v2):** token `xanpad_token_v2_cendra`, pool `xanpad_pool_v2_cendra`
+  (pool `g12699pk67957sjmvh8k2yk6gpcl87qlnrq42q8r`). Request tx
+  `msJNqMAAG0q6bIoFSwYyi/vl3WGV7Qn2p4He/D78F8w=` height 1712802
+  (cost 15.1964 GNOT incl. the 15 GNOT fee). Token addpkg
+  `YPLnqNbwGurytCjg8/cO71qbPGoNk0vvNEMnqiGUrpU=` height 1712811,
+  code 0. Pool addpkg `/vVmriK88NDEGN2JnM7t02lnCXJso3oX3b1XV+B3uj8=`
+  height 1712845, code 0. RegisterToken
+  `w4xgSNwcfC8NTyorb0aKijedUarDZsQIVaL5sk7tmQY=` height 1712877,
+  gas 3,814,305, code 0. Launch cost 6.4482 GNOT (total CENDRA
+  21.6446 GNOT). "The bird of paradise from Papua — feathers so
+  bright they look painted by the sky itself. Now a memecoin on
+  Gno.land." TokenCount 4 after launch; pool holds the full 1e15
+  base units.
+- **Creator note:** all four v2 tokens (XAN, K, KOMODO, CENDRA) were filed
+  by the **hunting wallet** (the only wallet this environment can sign
+  with), so the creator of all four v2 tokens is the hunting wallet
   `g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r`, NOT the user's Adena
   `g15mwenezpmxx0ahcclmwn60p38sx7wvk6a7mge0` as in v1. Creator fees
   accrue to the hunting wallet and are claimable via gnokey; the
   website's "Claim creator fees" button does not show for the Adena.
   The 15 GNOT request fee per token goes to the registry and becomes
   claimable platform fees after registration — it is not burned.
-- **Total v2 spend:** 68.6877 GNOT (registry 3.8973 + XAN request
+- **Total v2 spend:** 90.3323 GNOT (registry 3.8973 + XAN request
   15.2272 + XAN launch 6.4138 + K request 15.1841 + K launch 6.3218 +
-  KOMODO 21.6435); hunting wallet balance 78.638660 → 31.594460 GNOT
+  KOMODO 21.6435 + CENDRA 21.6446); hunting wallet balance 78.638660 → 31.594460 GNOT
   after XAN/K, +300 GNOT faucet claimed 8 Dec ~09:49 WIB, −1 GNOT
-  demo buy, −21.6435 KOMODO → **308.384660 GNOT, sequence 62** after
-  KOMODO (8 Dec ~15:37 WIB).
+  demo buy, −21.6435 KOMODO, −21.6446 CENDRA → **286.740060 GNOT, sequence 66** after
+  CENDRA (8 Dec ~20:26 WIB).
 - GitHub: https://github.com/xenon231tech/xanpad (first push commit
   `5e2071683ffc1b50df3a012867375243d2b62dc0`, 31 text files; second push
   commit `21e682572eaee1504b1b4e0b1fc8c1927e8c0220`, 10 text files —
