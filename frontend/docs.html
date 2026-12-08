@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xanpad API docs — read the registry</title>
+<meta name="description" content="How to read the Xanpad registry on Gno.land: qeval examples for Stats, ListTokens, GetToken, RecentTrades, PoolAddress, BalanceOf, QuoteBuy and QuoteSell.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.docs { max-width: 860px; padding: 28px 0 64px; }
+.docs h1 { font-size: 44px; margin: 8px 0 12px; }
+.docs h2 { font-size: 26px; margin: 36px 0 10px; }
+.docs h3 { font-size: 20px; margin: 24px 0 8px; }
+.docs p { color: var(--muted); max-width: 72ch; overflow-wrap: anywhere; }
+.docs p strong, .docs li strong { color: var(--text); }
+.docs ul { color: var(--muted); padding-left: 20px; }
+.docs li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.docs pre {
+  background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-faint);
+  border-radius: var(--r-md); padding: 14px 16px; margin: 12px 0;
+  overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.6;
+  color: var(--text); white-space: pre;
+}
+.docs pre .c { color: var(--faint); }
+.docs pre .g { color: var(--mint); }
+.docs table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+.docs th, .docs td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-faint); vertical-align: top; }
+.docs th { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.docs td { color: var(--muted); }
+.docs td:first-child { font-family: var(--mono); color: var(--text); white-space: nowrap; }
+.docs .table-wrap { overflow-x: auto; }
+.docs .back-link { font-family: var(--mono); font-size: 13px; }
+.docs .warn {
+  background: rgba(115, 224, 169, 0.08); border: 1px solid rgba(115, 224, 169, 0.4);
+  border-radius: var(--r-md); padding: 14px 16px; font-size: 14px; color: var(--text);
+}
+.docs .warn strong { color: var(--mint); }
+@media (max-width: 560px) { .docs h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<div class="page docs">
+  <p><a class="back-link" href="./">← Back to Xanpad</a></p>
+  <p class="eyebrow">Xanpad · Gno.land · Onyx testnet</p>
+  <h1>API docs — read the registry</h1>
+  <p>Everything on the Xanpad site comes from public read calls against the
+  registry realm on Gno.land. No API key, no account, no wallet needed to
+  read. All examples below are real and runnable — copy them as-is.</p>
+  <p class="warn"><strong>Testnet only.</strong> Xanpad runs on the Gno.land
+  Onyx testnet (chain-id <code>onyx-1</code>). All GNOT here is testnet play
+  money with no real value.</p>
+
+  <h2>How reads work: qeval</h2>
+  <p>Reads go through the public RPC's <code>abci_query</code> endpoint with
+  path <code>vm/qeval</code>. The expression is base64-encoded and passed as
+  the <code>data</code> query parameter:</p>
+  <pre><span class="c"># shell: base64 the expression, then GET it</span>
+EXPR='gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2.Stats()'
+DATA=$(printf '%s' "$EXPR" | base64 -w0)
+curl -s "https://rpc.latest.testnets.gno.land:443/abci_query?path=vm/qeval&amp;data=$DATA"</pre>
+  <p>The JSON reply carries the result base64-encoded at
+  <code>result.response.ResponseBase.Data</code>. Decode it as UTF-8
+  (not Latin-1 — token descriptions can contain multi-byte characters).
+  Numbers render as Go values, e.g. <code>(3 int64)</code>, strings as
+  <code>("XAN" string)</code>, addresses as a bech32
+  <code>g1…</code> string. A failed call sets
+  <code>result.response.ResponseBase.Error</code>.</p>
+  <p>The registry path used in every example:</p>
+  <pre><span class="g">gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2</span></pre>
+
+  <h2>Registry reads</h2>
+  <h3>Stats() — launchpad totals</h3>
+  <pre><span class="g">…/xanpad_registry_v2.Stats()</span>
+<span class="c"># → (3 int64) (1 int64) (1000000 int64) (45010000 int64)
+#   tokensLaunched, trades, volumeGnot (ugnot), fees (ugnot)
+#   volume and fees are in ugnot: divide by 1,000,000 for GNOT.
+#   Example output from 8 Dec 2026 — the live numbers grow with activity.</span></pre>
+  <h3>ListTokens() — every token, newest first</h3>
+  <pre><span class="g">…/xanpad_registry_v2.ListTokens()</span>
+<span class="c"># → one pipe-delimited line per token (see the 17-field table below),
+#   newest first. Empty string when no tokens exist yet.</span></pre>
+  <h3>GetToken("XAN") — one token</h3>
+  <pre><span class="g">…/xanpad_registry_v2.GetToken("XAN")</span>
+<span class="c"># → one pipe-delimited line, same 17 fields as ListTokens.
+#   Symbol is uppercase; an unknown symbol errors.</span></pre>
+
+  <h3>GetToken / ListTokens — the 17 fields, in order</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>#</th><th>Field</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>symbol</td><td>Token symbol, uppercase (e.g. XAN)</td></tr>
+      <tr><td>1</td><td>name</td><td>Token name</td></tr>
+      <tr><td>2</td><td>description</td><td>Creator-written description (may be empty)</td></tr>
+      <tr><td>3</td><td>creator</td><td>Creator address (bech32 g1…)</td></tr>
+      <tr><td>4</td><td>createdHeight</td><td>Block height the token was registered at</td></tr>
+      <tr><td>5</td><td>poolGnot</td><td>GNOT backing in the pool, in ugnot</td></tr>
+      <tr><td>6</td><td>tokenReserve</td><td>Whole tokens still held by the pool</td></tr>
+      <tr><td>7</td><td>priceMicro</td><td>Live price, ugnot per whole token × 1,000,000 (divide by 1e6 for ugnot)</td></tr>
+      <tr><td>8</td><td>marketCapUgnot</td><td>Market cap in ugnot (price × 1,000,000,000 supply ÷ 1e6)</td></tr>
+      <tr><td>9</td><td>trades</td><td>Total trades in this token</td></tr>
+      <tr><td>10</td><td>volumeGnot</td><td>Total traded volume, in ugnot</td></tr>
+      <tr><td>11</td><td>traders</td><td>Unique addresses that traded this token — <strong>not</strong> holders (holders need an indexer)</td></tr>
+      <tr><td>12</td><td>creatorFees</td><td>Unclaimed creator fees (0.5% of trades), in ugnot</td></tr>
+      <tr><td>13</td><td>priceHistoryCSV</td><td>Comma-separated priceMicro values, launch → latest, max 50 points, no timestamps</td></tr>
+      <tr><td>14</td><td>imageURL</td><td>Token image URL (may be empty)</td></tr>
+      <tr><td>15</td><td>tokenPath</td><td>Token realm path (…/xanpad_token_&lt;symbol&gt;)</td></tr>
+      <tr><td>16</td><td>poolPath</td><td>Pool realm path (…/xanpad_pool_&lt;symbol&gt;)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>RecentTrades() — last 100 trades, newest first</h3>
+  <pre><span class="g">…/xanpad_registry_v2.RecentTrades()</span>
+<span class="c"># → one pipe-delimited line per trade, 7 fields:
+#   trader|symbol|side|gnotAmount|tokenAmount|priceMicro|height
+#   side is "buy" or "sell". gnotAmount is ugnot sent for buys and
+#   gross ugnot out (before the 1% fee) for sells. tokenAmount is
+#   whole tokens out for buys, whole tokens in for sells.
+#   Empty string when there are no trades yet.</span></pre>
+
+  <h3>PoolAddress("XAN") — a token's pool address</h3>
+  <pre><span class="g">…/xanpad_registry_v2.PoolAddress("XAN")</span>
+<span class="c"># → (g1… address) — the pool realm's address. Needed to check a
+#   pool's token balance or to approve a sell.</span></pre>
+
+  <h3>Other registry reads</h3>
+  <pre><span class="g">…/xanpad_registry_v2.TokenCount()</span>      <span class="c"># (3 int64)</span>
+<span class="g">…/xanpad_registry_v2.RequestCount()</span>    <span class="c"># pending launch requests</span>
+<span class="g">…/xanpad_registry_v2.ListRequests()</span>    <span class="c"># pending requests, 7 pipe fields each</span>
+<span class="g">…/xanpad_registry_v2.GetRequest("XAN")</span> <span class="c"># one pending request</span>
+<span class="g">…/xanpad_registry_v2.CreatorOf("XAN")</span>  <span class="c"># (g1… address)</span>
+<span class="g">…/xanpad_registry_v2.Keeper()</span>          <span class="c"># deployer address</span>
+<span class="g">…/xanpad_registry_v2.PlatformFees()</span>    <span class="c"># unclaimed platform fees, ugnot</span></pre>
+
+  <h2>Token realm reads</h2>
+  <p>Each token is a real GRC20 coin in its own realm
+  (<code>…/xanpad_token_&lt;symbol&gt;</code>, lowercase symbol). All
+  balances are in <strong>base units</strong> (6 decimals: 1 whole token =
+  1,000,000 base units).</p>
+  <h3>BalanceOf("g1…") — a wallet's balance</h3>
+  <pre><span class="g">gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_token_xan.BalanceOf("g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r")</span>
+<span class="c"># → (… int64) — base units; divide by 1,000,000 for whole tokens.
+#   The pool starts holding ~all 1,000,000,000 tokens; balances move
+#   out of the pool as people buy.</span></pre>
+  <h3>More token-realm reads</h3>
+  <pre><span class="g">…/xanpad_token_xan.Name()</span>        <span class="c"># ("Xanpad" string) — token name</span>
+<span class="g">…/xanpad_token_xan.Symbol()</span>      <span class="c"># ("XAN" string)</span>
+<span class="g">…/xanpad_token_xan.Decimals()</span>    <span class="c"># (6 int)</span>
+<span class="g">…/xanpad_token_xan.TotalSupply()</span> <span class="c"># (1000000000000000 int64) — base units, fixed 1e9 whole tokens</span>
+<span class="g">…/xanpad_token_xan.Allowance("g1owner…", "g1spender…")</span> <span class="c"># base units</span></pre>
+
+  <h2>Pool realm reads</h2>
+  <p>Each token's bonding curve lives in its own pool realm
+  (<code>…/xanpad_pool_&lt;symbol&gt;</code>). Quotes are free reads —
+  they never execute a trade.</p>
+  <h3>QuoteBuy(1000000) — what 1 GNOT buys</h3>
+  <pre><span class="g">gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_pool_xan.QuoteBuy(1000000)</span>
+<span class="c"># → (25960026 int64) (10000 int64) — tokensOut (whole), fee (ugnot, 1%).
+#   Amount in is ugnot: 1,000,000 ugnot = 1 GNOT. Example output from
+#   8 Dec 2026 — the live quote moves with the curve, so re-run it.</span></pre>
+  <h3>QuoteSell(1000000000) — what 1,000 tokens sell for</h3>
+  <pre><span class="g">…/xanpad_pool_xan.QuoteSell(1000000000)</span>
+<span class="c"># → (37 int64) (0 int64) (37 int64) — grossOut, fee, netOut, all ugnot.
+#   Amount in is BASE units: 1,000 whole tokens = 1,000,000,000 base units.
+#   Sells must be whole-token amounts. Example output from 8 Dec 2026.</span></pre>
+  <h3>More pool-realm reads</h3>
+  <pre><span class="g">…/xanpad_pool_xan.PoolInfo()</span>     <span class="c"># (priceMicro, marketCap, poolGnot, tokenReserve, trades, volumeGnot, creatorFees)</span>
+<span class="g">…/xanpad_pool_xan.Price()</span>        <span class="c"># live priceMicro</span>
+<span class="g">…/xanpad_pool_xan.MarketCap()</span>    <span class="c"># live market cap, ugnot</span>
+<span class="g">…/xanpad_pool_xan.PoolGnot()</span>     <span class="c"># pool GNOT backing, ugnot</span>
+<span class="g">…/xanpad_pool_xan.TokenReserve()</span> <span class="c"># whole tokens still in the pool</span>
+<span class="g">…/xanpad_pool_xan.CreatorFees()</span>  <span class="c"># unclaimed creator fees, ugnot</span></pre>
+
+  <h2>GNOT balance (bank module)</h2>
+  <p>A wallet's testnet GNOT balance is a different <code>abci_query</code>
+  path — <code>bank/balances/&lt;address&gt;</code>, with no
+  <code>data</code> parameter:</p>
+  <pre>curl -s "https://rpc.latest.testnets.gno.land:443/abci_query?path=bank/balances/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r"
+<span class="c"># → result.response.ResponseBase.Data is base64 of "308384660ugnot"
+#   (a bare coin string on live Onyx; other nodes may return JSON
+#   {"balances":[{"denom":"ugnot","amount":"..."}]} — accept both).</span></pre>
+
+  <h2>Writing (trades, launches)</h2>
+  <p>Writes go through the Adena wallet as <code>/vm.m_call</code>
+  messages — the site never signs anything itself. The calls:</p>
+  <ul>
+    <li><strong>Buy</strong> — pool realm <code>Buy(minOut)</code>, sending GNOT. <code>minOut</code> is the slippage guard (whole tokens out, minimum).</li>
+    <li><strong>Sell</strong> — token realm <code>Approve(poolAddr, amountBase)</code> first, then pool realm <code>Sell(amountBase, minOut)</code>. No GNOT sent (send field is the empty string).</li>
+    <li><strong>RequestLaunch</strong> — registry <code>RequestLaunch(name, symbol, description, imageURL)</code>, sending exactly 15 GNOT (15,000,000 ugnot).</li>
+    <li><strong>ClaimCreatorFees</strong> — pool realm, creator only. <strong>ClaimPlatformFees</strong> — registry, keeper only. <strong>CancelRequest</strong> — registry, requester only, full 15 GNOT refund.</li>
+  </ul>
+  <p>Measured gas (local e2e, 8 Dec 2026): Buy ~12.7M, Sell ~13.2M,
+  Approve ~5.7M, RequestLaunch ~5.4M. The site budgets 20M for trades,
+  30M for requests, 15M for the rest; the chain minimum fee is 1 ugnot
+  per 1,000 gas.</p>
+
+  <h2>Honest limits</h2>
+  <ul>
+    <li><strong>Price history has no timestamps</strong> — at most 50 points, launch → latest trade. There is no 1-hour or 24-hour window anywhere; "% change" on the site is always since launch.</li>
+    <li><strong>Traders ≠ holders.</strong> The registry counts unique addresses that traded. Holder counts need an indexer — the token is a real GRC20, so any GRC20 indexer or Adena can show balances.</li>
+    <li><strong>Block heights, not clock times.</strong> Onyx blocks average ~5 seconds; any "ago" text derived from heights is an estimate and is labelled as one.</li>
+    <li><strong>Trade history keeps the last 100 trades only.</strong></li>
+    <li><strong>The public RPC is flaky</strong> (occasional 502/504, rarely stale reads). Retry; counters on-chain never move backward.</li>
+  </ul>
+
+  <h2>Share &amp; embed</h2>
+  <ul>
+    <li><strong>Share card</strong> — every token card and the token modal have a "Share card" button that renders a 1200×630 PNG from live data (canvas, client-side).</li>
+    <li><strong>Rich link previews</strong> — <code>/api/og?token=XAN</code> returns a page with token-specific Open Graph tags (live name, image, price, market cap) for X, Telegram, Discord and other unfurlers. Use this URL when sharing a token link. Honest limit, verified live 8 Dec 2026: a rewrite that would give the same rich card to plain <code>/?token=XAN</code> links for crawlers does <strong>not</strong> fire on this static file-upload deployment — Vercel serves the existing static <code>index.html</code> before evaluating a <code>has</code>-conditioned rewrite on <code>/</code> (the same conditions were verified to work on paths with no static file, so the function and the conditions are correct; the root path itself is the blocker). Plain <code>/?token=XAN</code> links therefore show the generic Xanpad card; the human site is unaffected.</li>
+    <li><strong>Embed widget</strong> — <code>/embed.html?token=XAN</code> is a minimal live-price tile for iframing; the token modal has an "Embed this token" button that copies the iframe snippet.</li>
+  </ul>
+
+  <p><a class="back-link" href="./">← Back to Xanpad</a></p>
+</div>
+</body>
+</html>

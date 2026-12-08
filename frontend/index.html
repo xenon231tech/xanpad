@@ -14,6 +14,8 @@
 <meta name="twitter:title" content="Xanpad — Launch a real GRC20 memecoin on Gno.land">
 <meta name="twitter:description" content="Xanpad is a bonding-curve memecoin launchpad on Gno.land (Onyx testnet). Every launched token is a real GRC20 coin with its own bonding-curve pool. Testnet play money only.">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1e1e1e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -37,9 +39,18 @@
           <button type="button" class="bracket-link" id="linkTelegram">[telegram]</button>
           <button type="button" class="bracket-link" id="linkHow">[how it works]</button>
         </div>
+        <div class="bracket-row">
+          <button type="button" class="bracket-link" id="linkApiDocs">[api docs]</button>
+          <button type="button" class="bracket-link" id="linkExplorer">[explorer]</button>
+        </div>
+        <div class="bracket-row">
+          <button type="button" class="bracket-link" id="linkAnalytics">[analytics]</button>
+          <a class="bracket-link" href="guides.html">[guides]</a>
+        </div>
       </div>
       <p class="platform-fees hidden" id="platformFeesLine">Platform fees: <strong id="platformFeesAmount">—</strong><span id="claimPlatformWrap"> · <button type="button" class="link-btn" id="claimPlatformBtn">Claim platform fees</button></span></p>
       <p class="topbar-rpc" id="rpcLabel">RPC: —</p>
+      <p class="net-status" id="netStatus" title="Checking the chain RPC…"><span class="net-dot off" id="netDot"></span><span id="netHeight">Checking…</span></p>
     </div>
 
     <div class="header-pills">
@@ -56,6 +67,9 @@
     </div>
 
     <div class="topbar-actions">
+      <span class="gnot-balance hidden" id="gnotBalance" title="Your testnet GNOT balance">—</span>
+      <a class="btn btn-ghost btn-sm faucet-link" id="faucetLink" href="https://faucet.gno.land/" target="_blank" rel="noopener">Get test GNOT</a>
+      <button type="button" class="btn btn-ghost btn-sm" id="onboardHelpBtn" title="Replay the 3-step tour — how Xanpad works">?</button>
       <button type="button" class="btn btn-connect" id="connectBtn">Connect Wallet</button>
     </div>
   </header>
@@ -80,6 +94,17 @@
             <button type="button" class="btn btn-outline" id="heroExploreBtn">Explore launches ↓</button>
           </div>
           <p class="hero-note">Testnet play money only. A launch is two steps — your request, then the deployer deploys the token and pool — because a Gno realm cannot deploy another realm. No one-click on-chain launch exists, and this site will not pretend otherwise.</p>
+          <div class="totd hidden" id="totdPanel">
+            <p class="totd-label">Token of the Day <span class="totd-honest">Biggest gainer since launch</span></p>
+            <div class="totd-body">
+              <div class="totd-tile" id="totdTile"></div>
+              <div class="totd-info">
+                <div class="totd-name" id="totdName">—</div>
+                <div class="totd-meta" id="totdMeta">—</div>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="totdBtn">View token</button>
+            </div>
+          </div>
           <dl class="stats-strip">
             <div><dt>Tokens launched</dt><dd id="statTokens">—</dd></div>
             <div><dt>Trades</dt><dd id="statTrades">—</dd></div>
@@ -93,11 +118,33 @@
       </div>
 
       <div class="trending hidden" id="trendingSection">
-        <h2 class="section-title">Top 4 Coin in this Week</h2>
+        <h2 class="section-title">Top 4 Coins by Volume</h2>
+        <p class="section-sub">Ranked by total trading volume since launch — the registry keeps no time window, so this is all-time volume, not this week.</p>
         <div class="top4-grid" id="trendingGrid"></div>
         <div class="see-all-row">
           <button type="button" class="see-all" id="seeAllBtn">SEE ALL COINS <span class="see-all-line"></span> --&gt;</button>
         </div>
+      </div>
+
+      <div class="holdings" id="holdingsSection">
+        <h2 class="section-title">My Holdings</h2>
+        <p class="holdings-note" id="holdingsNote">Connect your wallet to see your holdings.</p>
+        <p class="holdings-total hidden" id="holdingsTotal"></p>
+        <div class="holdings-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="holdingsCsvBtn" disabled title="Connect your wallet to export holdings">Download CSV</button>
+        </div>
+        <div class="holdings-list" id="holdingsList"></div>
+      </div>
+
+      <div class="earnings" id="earningsSection">
+        <h2 class="section-title">Creator earnings</h2>
+        <p class="earnings-note" id="earningsNote">Connect the wallet that created a token to see claimable creator fees.</p>
+        <div class="earnings-list" id="earningsList"></div>
+      </div>
+
+      <div class="recent-viewed hidden" id="recentSection">
+        <h2 class="section-title">Recently viewed</h2>
+        <div class="recent-row" id="recentRow"></div>
       </div>
 
       <div class="feed-head">
@@ -105,18 +152,52 @@
         <div class="feed-tools">
           <div class="feed-search">
             <input type="search" id="searchInput" placeholder="Search name or symbol…" aria-label="Search launches">
+            <button type="button" class="search-clear hidden" id="searchClearBtn" aria-label="Clear search">×</button>
           </div>
           <select id="sortSelect" aria-label="Sort launches">
             <option value="newest">Newest first</option>
             <option value="mcap">Market cap ↓</option>
             <option value="price">Price ↓</option>
             <option value="trades">Most traded</option>
+            <option value="traders">Most traders</option>
+            <option value="gainers">Top gainers</option>
           </select>
+          <button type="button" class="btn btn-ghost btn-sm fav-toggle" id="favToggle" aria-pressed="false">★ Favorites</button>
           <button type="button" class="btn btn-ghost btn-sm" id="refreshBtn">Refresh</button>
         </div>
       </div>
       <p class="grid-count" id="gridCount">Loading…</p>
       <div class="token-grid" id="tokenGrid"></div>
+
+      <div class="just-launched" id="justLaunchedSection">
+        <h2 class="section-title">Just launched</h2>
+        <p class="section-sub">Newest tokens first. Ages are estimated from block heights (~5s per block) — not exact clock times.</p>
+        <div class="feed-list" id="justLaunchedList"></div>
+      </div>
+
+      <div class="leaders" id="tradersSection">
+        <h2 class="section-title">Top Traders</h2>
+        <p class="section-sub">Ranked by total GNOT traded across the last 100 trades on-chain.</p>
+        <div class="leader-list" id="tradersList"></div>
+      </div>
+
+      <div class="leaders" id="hotNowSection">
+        <h2 class="section-title">Hot Now</h2>
+        <p class="section-sub">Most active tokens in the last 100 trades on-chain — ranked by trade count, not price or all-time volume.</p>
+        <div class="leader-list" id="hotNowList"></div>
+      </div>
+
+      <div class="leaders" id="creatorsSection">
+        <h2 class="section-title">Top Creators</h2>
+        <p class="section-sub">Ranked by total trading volume of the tokens they created.</p>
+        <div class="leader-list" id="creatorsList"></div>
+      </div>
+
+      <div class="milestones" id="milestonesSection">
+        <h2 class="section-title">Milestones</h2>
+        <p class="section-sub">Auto-generated from live chain data — launches, first trades, and market-cap crossings. Block heights, never invented times.</p>
+        <div class="milestone-list" id="milestonesList"></div>
+      </div>
 
       <div class="how-strip" id="howStrip">
         <h2 class="section-title">How it works</h2>
@@ -161,6 +242,23 @@
           </details>
         </div>
       </div>
+
+      <footer class="site-footer">
+        <a class="footer-link" href="docs.html">API docs</a>
+        <span class="footer-sep">·</span>
+        <a class="footer-link" href="?view=explorer">Explorer</a>
+        <span class="footer-sep">·</span>
+        <a class="footer-link" href="guides.html">Guides</a>
+        <span class="footer-sep">·</span>
+        <a class="footer-link" href="?view=analytics">Analytics</a>
+        <span class="footer-sep">·</span>
+        <a class="footer-link" href="changelog.html">What's new</a>
+        <span class="footer-sep">·</span>
+        <a class="footer-link" href="https://github.com/xenon231tech/xanpad/issues" target="_blank" rel="noopener">Report a bug</a>
+        <span class="footer-sep">·</span>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="installBtn">Install app</button>
+        <p class="footer-note">Xanpad runs on the Gno.land Onyx testnet — testnet play money only.</p>
+      </footer>
     </section>
 
     <!-- ============ ACTIVITY VIEW ============ -->
@@ -168,7 +266,20 @@
       <div class="section-head">
         <h2 class="section-title">Activity</h2>
         <p>Every trade on the launchpad, newest first — real buy and sell events recorded on-chain by the registry.</p>
+        <label class="notify-toggle"><input type="checkbox" id="tradeNotifyToggle"> Notify me of new trades</label>
       </div>
+      <div class="whale-watch" id="whaleWatch"></div>
+      <div class="activity-filters">
+        <div class="filter-group" role="group" aria-label="Filter by side">
+          <button type="button" class="filter-btn active" data-side="all">All</button>
+          <button type="button" class="filter-btn" data-side="buy">Buys</button>
+          <button type="button" class="filter-btn" data-side="sell">Sells</button>
+        </div>
+        <select id="activityTokenFilter" aria-label="Filter by token"><option value="all">All tokens</option></select>
+        <button type="button" class="btn btn-ghost btn-sm" id="myTradesToggle" aria-pressed="false">My trades</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="tradesCsvBtn" disabled title="No trades to export">Download CSV</button>
+      </div>
+      <p class="csv-note">The CSV covers the last 100 trades on-chain — the registry keeps 100, so this is not a full history. It exports exactly the trades shown above, with your current filters applied.</p>
       <div class="table-card">
         <table class="activity-table">
           <thead><tr><th>Trader</th><th>Token</th><th>Side</th><th>GNOT</th><th>Tokens</th><th>Price</th><th>Block</th></tr></thead>
@@ -230,6 +341,15 @@
             <p class="cost-line">Cost To Deploy: 15 GNOT + deployer step — your request is filed on-chain, then the deployer deploys your token realm and pool. No hidden fees.</p>
           </form>
 
+          <div class="my-launches" id="myLaunchesSection">
+            <div class="section-head-row">
+              <h2 class="section-title">My launches</h2>
+              <span class="section-note" id="myLaunchesCount"></span>
+            </div>
+            <p class="requests-note" id="myLaunchesNote">Connect your wallet to track your launch requests.</p>
+            <div class="requests-list" id="myLaunchesList"></div>
+          </div>
+
           <div class="requests-section hidden" id="requestsSection">
             <div class="section-head-row">
               <h2 class="section-title">Pending launch requests</h2>
@@ -254,6 +374,123 @@
         </div>
       </div>
     </section>
+
+    <!-- ============ CREATOR PAGE (Group C, item 8) ============ -->
+    <section id="viewCreator" class="hidden">
+      <div class="section-head">
+        <button type="button" class="btn btn-ghost btn-sm back-btn" id="creatorBackBtn">← Back to launches</button>
+        <h2 class="section-title">Creator</h2>
+        <p class="profile-addr"><code id="creatorAddr">—</code></p>
+        <p><span class="prolific-badge hidden" id="creatorProlific">PROLIFIC CREATOR</span></p>
+      </div>
+      <dl class="stats-strip profile-stats">
+        <div><dt>Tokens launched</dt><dd id="creatorTokenCount">—</dd></div>
+        <div><dt>Total volume</dt><dd id="creatorVolume" class="money">—</dd></div>
+      </dl>
+      <div class="feed-list" id="creatorTokenList"></div>
+    </section>
+
+    <!-- ============ TRADER PROFILE (Group C, item 9) ============ -->
+    <section id="viewTrader" class="hidden">
+      <div class="section-head">
+        <button type="button" class="btn btn-ghost btn-sm back-btn" id="traderBackBtn">← Back</button>
+        <h2 class="section-title">Trader</h2>
+        <p class="profile-addr"><code id="traderAddr">—</code></p>
+      </div>
+      <dl class="stats-strip profile-stats">
+        <div><dt>Total volume</dt><dd id="traderVolume" class="money">—</dd></div>
+        <div><dt>Trades</dt><dd id="traderTradeCount">—</dd></div>
+        <div><dt>Buys</dt><dd id="traderBuys">—</dd></div>
+        <div><dt>Sells</dt><dd id="traderSells">—</dd></div>
+      </dl>
+      <div class="detail-trades-list" id="traderTradeList"></div>
+    </section>
+
+    <!-- ============ COMPARE TOKENS (Group C, item 26) ============ -->
+    <section id="viewCompare" class="hidden">
+      <div class="section-head">
+        <button type="button" class="btn btn-ghost btn-sm back-btn" id="compareBackBtn">← Back to launches</button>
+        <h2 class="section-title">Compare tokens</h2>
+        <p>Side-by-side stats and price change since launch, indexed so different price scales are comparable.</p>
+      </div>
+      <div class="compare-wrap" id="compareWrap"></div>
+    </section>
+    <!-- ============ EXPLORER (item 39) ============ -->
+    <section id="viewExplorer" class="hidden">
+      <div class="section-head">
+        <button type="button" class="btn btn-ghost btn-sm back-btn" id="explorerBackBtn">← Back to launches</button>
+        <h2 class="section-title">Explorer</h2>
+        <p>Look up tokens, addresses, transactions and blocks on the Onyx testnet — live chain data, no index, no cache. Gno.land has no Etherscan-style explorer; the official view of a realm is its gnoweb page, linked from every token below.</p>
+      </div>
+      <dl class="stats-strip explorer-strip">
+        <div><dt>Latest height</dt><dd id="explorerHeight">—</dd></div>
+        <div><dt>Latest block</dt><dd id="explorerBlockTime" class="mono">—</dd></div>
+        <div><dt>Chain</dt><dd id="explorerChain">onyx-1</dd></div>
+        <div><dt>Tokens</dt><dd id="explorerTokens">—</dd></div>
+      </dl>
+      <div class="explorer-search">
+        <input type="search" id="explorerInput" placeholder="Token symbol, g1… address, tx hash, or block height…" aria-label="Explorer search">
+        <button type="button" class="btn btn-primary" id="explorerSearchBtn">Look up</button>
+      </div>
+      <p class="explorer-hint">Formats: <code>XAN</code> for a token · <code>g1…</code> for an address · a 44-character base64 hash or <code>0x…</code> hex for a transaction · a number for a block height · <code>latest</code> for the newest block.</p>
+      <div class="explorer-chips">
+        <span class="explorer-chips-label">Try:</span>
+        <button type="button" class="link-btn explorer-chip" data-explore="XAN">XAN</button>
+        <button type="button" class="link-btn explorer-chip" data-explore="g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r">Deployer address</button>
+        <button type="button" class="link-btn explorer-chip" data-explore="+FrlmTYsF8FhnZEVwnOaVqrpFhVbyUnla8ytj9cEBvM=">Known buy tx</button>
+        <button type="button" class="link-btn explorer-chip" data-explore="1703271">Block 1703271</button>
+        <button type="button" class="link-btn explorer-chip" data-explore="latest">Latest block</button>
+      </div>
+      <div class="explorer-result" id="explorerResult">
+        <p class="empty-state">Search for a token symbol, a g1… address, a transaction hash, or a block height — or pick one of the examples above.</p>
+      </div>
+      <div class="explorer-blocks">
+        <h2 class="section-title">Recent blocks</h2>
+        <p class="section-sub">Live from the chain — newest first. Click a block to open it.</p>
+        <div class="explorer-block-list" id="explorerBlocks"><p class="muted">Loading recent blocks…</p></div>
+      </div>
+      <div class="explorer-directory">
+        <h2 class="section-title">Token directory — view on gnoweb</h2>
+        <p class="section-sub">Every Xanpad token and pool realm, with its official gnoweb page. <a href="https://latest.testnets.gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2" target="_blank" rel="noopener">Registry on gnoweb ↗</a></p>
+        <div class="explorer-dir-list" id="explorerDirectory"><p class="muted">Loading tokens…</p></div>
+      </div>
+    </section>
+
+    <!-- ============ ANALYTICS (item 44) ============ -->
+    <section id="viewAnalytics" class="hidden">
+      <div class="section-head">
+        <button type="button" class="btn btn-ghost btn-sm back-btn" id="analyticsBackBtn">← Back to launches</button>
+        <h2 class="section-title">Analytics</h2>
+        <p>Launchpad totals, straight from the registry — no index, no estimates except where labelled.</p>
+      </div>
+      <dl class="stats-strip analytics-strip">
+        <div><dt>Tokens launched</dt><dd id="analyticsTokens">—</dd></div>
+        <div><dt>Trades</dt><dd id="analyticsTrades">—</dd></div>
+        <div><dt>Volume</dt><dd id="analyticsVolume" class="money">—</dd></div>
+        <div><dt>Fees collected</dt><dd id="analyticsFees" class="money">—</dd></div>
+      </dl>
+      <p class="analytics-note">Fees collected includes the 15 GNOT launch-request fee per token plus the 1% fee on every trade (0.5% creator + 0.5% platform).</p>
+      <div class="analytics-block">
+        <h2 class="section-title">Volume by token</h2>
+        <div class="vol-bars" id="analyticsVolBars"></div>
+      </div>
+      <div class="analytics-block">
+        <h2 class="section-title">All tokens</h2>
+        <div class="table-card">
+          <table class="activity-table">
+            <thead><tr><th>Token</th><th>Price</th><th>Market cap</th><th>Trades</th><th>Volume</th><th>Traders</th></tr></thead>
+            <tbody id="analyticsTokensBody"></tbody>
+          </table>
+          <p class="table-foot" id="analyticsTokensFoot"></p>
+        </div>
+      </div>
+      <div class="analytics-block">
+        <h2 class="section-title">Launches by day</h2>
+        <p class="section-sub">Launch dates are estimated from block heights (~5s per block) — not exact clock times.</p>
+        <div class="feed-list" id="analyticsLaunches"></div>
+      </div>
+      <p class="analytics-note">Trade history on-chain is capped at the last 100 trades, so per-token trade counts and volumes here reflect what the registry still returns. Token totals (launches, volume, fees) come from Stats() and are not capped.</p>
+    </section>
   </main>
 </div>
 
@@ -267,7 +504,8 @@
         <h3 id="detailName">—</h3>
         <p class="detail-sub"><span id="detailSymbol">—</span> · real GRC20 coin · launched at block <span id="detailHeight">—</span></p>
         <p class="detail-desc" id="detailDescription">—</p>
-        <p class="detail-creator">Creator <code id="detailCreator">—</code></p>
+        <p class="detail-creator">Creator <button type="button" class="link-btn addr-btn" id="detailCreatorBtn"><code id="detailCreator">—</code></button></p>
+        <p class="detail-safety">Template safety: fixed supply · no mint · no owner controls — every Xanpad token uses the same shared GRC20 template, so this describes the template, not a per-token audit.</p>
       </div>
     </div>
     <div class="detail-stats">
@@ -283,22 +521,100 @@
       <div id="detailChart" class="chart"></div>
       <p class="chart-note" id="detailHistoryNote"></p>
     </div>
+    <div class="volume-chart">
+      <h4>Trade volume</h4>
+      <p class="chart-note">Trade volume by block height (last 100 trades)</p>
+      <div id="detailVolumeChart"></div>
+    </div>
+    <div class="supply-dist">
+      <h4>Supply distribution</h4>
+      <p class="supply-note">Share of the fixed 1,000,000,000 supply. The pool starts holding ~all of it — tokens move out of the pool as people buy. Distribution data only, not a safety verdict.</p>
+      <div id="supplyDistBody"></div>
+    </div>
+    <div class="curve-viz">
+      <h4>Bonding-curve visualizer</h4>
+      <p class="curve-viz-note">Try a buy size and see what the curve would quote — educational only, no trade is made here.</p>
+      <div class="viz-controls">
+        <input type="range" id="vizSlider" min="0.1" max="20" step="0.1" value="1" aria-label="Buy size in GNOT">
+        <input type="number" id="vizAmount" min="0.001" step="0.1" value="1" aria-label="Buy size in GNOT">
+        <span class="viz-unit">GNOT</span>
+      </div>
+      <p class="viz-result" id="vizResult">Move the slider to preview a buy.</p>
+      <button type="button" class="btn btn-ghost btn-sm" id="vizBuyBtn">Buy this amount</button>
+    </div>
     <div class="trade-box">
       <div class="trade-col">
         <h4>Buy</h4>
         <label class="trade-label" for="buyAmount">You pay (GNOT)</label>
         <input type="number" id="buyAmount" min="0.001" step="0.001" value="1">
+        <div class="quick-buy" id="quickBuyRow">
+          <button type="button" class="quick-buy-btn" data-qb="0.1">0.1 GNOT</button>
+          <button type="button" class="quick-buy-btn" data-qb="0.5">0.5 GNOT</button>
+          <button type="button" class="quick-buy-btn" data-qb="1">1 GNOT</button>
+          <button type="button" class="quick-buy-btn" data-qb="5">5 GNOT</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm max-btn" id="buyMaxBtn" disabled title="Connect your wallet to use Buy max.">Buy max</button>
         <p class="trade-quote" id="buyQuote">Enter an amount to see the quote.</p>
+        <p class="gas-line">~0.014 GNOT gas (est.)</p>
+        <div class="slip-row">
+          <span class="slip-label">Slippage</span>
+          <div class="slip-btns" id="buySlipBtns">
+            <button type="button" data-slip="0.5">0.5%</button>
+            <button type="button" data-slip="1" class="active">1%</button>
+            <button type="button" data-slip="2">2%</button>
+          </div>
+          <label class="slip-custom">Custom <input type="number" id="buySlipCustom" min="0" max="50" step="0.1" placeholder="%" aria-label="Custom slippage percent"> %</label>
+        </div>
         <button type="button" class="btn btn-create" id="buyBtn">Buy</button>
       </div>
       <div class="trade-col">
         <h4>Sell</h4>
         <label class="trade-label" for="sellAmount">You sell (whole tokens)</label>
         <input type="number" id="sellAmount" min="1" step="1" value="1000">
+        <button type="button" class="btn btn-ghost btn-sm max-btn" id="sellAllBtn" disabled title="Connect your wallet to use Sell all.">Sell all</button>
         <p class="trade-quote" id="sellQuote">Enter an amount to see the quote.</p>
-        <p class="trade-hint" id="sellHint">Selling first asks Adena to approve the pool to move your tokens, then sells. Whole tokens only.</p>
+        <p class="gas-line">~0.013 GNOT gas (est.)</p>
+        <p class="trade-hint" id="sellHint">Selling first asks Adena to approve the pool to move your tokens, then sells. Whole tokens only. The Approve step costs ~0.006 GNOT gas (est.).</p>
+        <div class="slip-row">
+          <span class="slip-label">Slippage</span>
+          <div class="slip-btns" id="sellSlipBtns">
+            <button type="button" data-slip="0.5">0.5%</button>
+            <button type="button" data-slip="1" class="active">1%</button>
+            <button type="button" data-slip="2">2%</button>
+          </div>
+          <label class="slip-custom">Custom <input type="number" id="sellSlipCustom" min="0" max="50" step="0.1" placeholder="%" aria-label="Custom slippage percent"> %</label>
+        </div>
         <button type="button" class="btn btn-outline" id="sellBtn">Sell</button>
       </div>
+    </div>
+    <div class="alerts-box">
+      <h4>Price alerts</h4>
+      <p class="alerts-note">Get notified while this page is open when the price crosses your target. Browser notifications need permission — if you deny it, you still get an in-page toast.</p>
+      <div class="alerts-form">
+        <input type="number" id="alertPrice" min="0.0001" step="0.0001" placeholder="Target price (ugnot)" aria-label="Target price in ugnot">
+        <select id="alertDirection" aria-label="Alert direction">
+          <option value="above">Above</option>
+          <option value="below">Below</option>
+        </select>
+        <button type="button" class="btn btn-ghost btn-sm" id="alertSetBtn">Set alert</button>
+      </div>
+      <p class="alerts-status" id="alertsStatus"></p>
+      <div class="alerts-list" id="alertsList"></div>
+    </div>
+    <div class="detail-trades">
+      <h4>Recent trades in <span id="detailTradesSymbol">—</span></h4>
+      <div class="detail-trades-list" id="detailTradesBody"></div>
+      <p class="table-foot" id="detailTradesFoot"></p>
+    </div>
+    <div class="comments-box" id="commentsBox">
+      <h4>Comments <button type="button" class="link-btn comments-refresh" id="commentsRefreshBtn">Refresh</button></h4>
+      <p class="comments-note">Comments are public and unmoderated.</p>
+      <div class="comments-list" id="commentsList"></div>
+      <div class="comments-form">
+        <textarea id="commentInput" maxlength="500" rows="2" placeholder="Say something about this token…" aria-label="Write a comment"></textarea>
+        <button type="button" class="btn btn-ghost btn-sm" id="commentPostBtn">Post comment</button>
+      </div>
+      <p class="comments-status" id="commentStatus"></p>
     </div>
     <p class="detail-balance">Your balance: <strong id="yourBalance">—</strong> · <span id="claimLine">Creator fees: —</span></p>
     <p class="detail-realms">Token realm <code id="detailTokenPath">—</code> · Pool realm <code id="detailPoolPath">—</code></p>
@@ -306,8 +622,43 @@
       <button type="button" class="btn btn-ghost hidden" id="claimBtn">Claim creator fees</button>
       <button type="button" class="btn btn-ghost" id="copyLinkBtn">Copy token link</button>
       <button type="button" class="btn btn-ghost" id="copyTokenPathBtn">Copy token realm path</button>
+      <button type="button" class="btn btn-ghost" id="shareCardBtn">Share card</button>
+      <button type="button" class="btn btn-ghost" id="embedBtn">Embed this token</button>
       <p class="form-status" id="detailStatus"></p>
     </div>
+    <div class="trade-share hidden" id="tradeShareBox">
+      <p class="trade-share-text" id="tradeShareText"></p>
+      <div class="trade-share-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="shareTradeBtn">Share this trade</button>
+        <button type="button" class="link-btn" id="tradeShareDismissBtn">Dismiss</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ COMPARE BAR (Group C, item 26) ============ -->
+<div class="compare-bar hidden" id="compareBar">
+  <span class="compare-bar-label">Compare</span>
+  <span class="compare-chips" id="compareChips"></span>
+  <button type="button" class="btn btn-primary btn-sm" id="compareGoBtn">Compare</button>
+  <button type="button" class="btn btn-ghost btn-sm" id="compareClearBtn">Clear</button>
+</div>
+
+<!-- ============ ONBOARDING (Group E, item 14) ============ -->
+<div class="onboard-backdrop hidden" id="onboardBackdrop"></div>
+<div class="onboard hidden" id="onboardOverlay" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+  <div class="onboard-card">
+    <button type="button" class="modal-close" id="onboardCloseBtn" aria-label="Close tour">×</button>
+    <p class="onboard-step" id="onboardStepLabel">Step 1 of 3</p>
+    <h3 id="onboardTitle">Connect your wallet</h3>
+    <p class="onboard-text" id="onboardText"></p>
+    <div class="onboard-dots" id="onboardDots" aria-hidden="true"></div>
+    <div class="onboard-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="onboardBackBtn">Back</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="onboardSkipBtn">Skip tour</button>
+      <button type="button" class="btn btn-primary btn-sm" id="onboardNextBtn">Next</button>
+    </div>
+    <label class="onboard-again"><input type="checkbox" id="onboardAgainChk" checked> Don&rsquo;t show this tour again</label>
   </div>
 </div>
 

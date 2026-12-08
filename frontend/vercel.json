@@ -1,0 +1,1 @@
+{"rewrites":[{"destination":"/api/og","has":[{"key":"token","type":"query"},{"key":"user-agent","type":"header","value":"(?i).*(twitterbot|facebookexternalhit|telegrambot|linkedinbot|slackbot|discordbot|whatsapp|googlebot|bingbot|duckduckbot|vkshare).*"}],"source":"/"}]}

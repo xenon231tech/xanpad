@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xanpad embed</title>
+<meta name="description" content="Embeddable live-price tile for an Xanpad token on Gno.land.">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #1e1e1e; }
+  body {
+    font-family: Inter, -apple-system, "Segoe UI", sans-serif;
+    color: #fff; width: 320px; height: 180px; overflow: hidden;
+  }
+  a { text-decoration: none; color: inherit; }
+  .embed {
+    display: flex; flex-direction: column; justify-content: space-between;
+    width: 320px; height: 180px; padding: 14px 16px;
+    background: linear-gradient(135deg, rgba(115, 224, 169, 0.10), rgba(91, 104, 223, 0.16)), #1e1e1e;
+    border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 16px;
+  }
+  .embed-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tile {
+    position: relative; overflow: hidden; flex: 0 0 auto;
+    width: 52px; height: 52px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: Anton, "Arial Narrow", sans-serif; font-size: 18px; letter-spacing: 0.02em;
+    background: linear-gradient(135deg, #73e0a9 0%, #5b68df 100%); color: #1e1e1e;
+  }
+  .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .names { min-width: 0; }
+  .name {
+    font-family: Anton, "Arial Narrow", sans-serif; font-size: 22px; line-height: 1.05;
+    text-transform: uppercase; letter-spacing: 0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sym { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.5); }
+  .nums { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
+  .num { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 13px; color: rgba(255, 255, 255, 0.72); }
+  .num strong { display: block; font-size: 16px; color: #fff; }
+  .num .up { color: #73e0a9; }
+  .num .down { color: #f87171; }
+  .embed-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 11px; color: rgba(255, 255, 255, 0.5); }
+  .trade-btn {
+    background: linear-gradient(90deg, #4491f2 0%, #d855d3 100%); color: #fff;
+    font-family: Anton, "Arial Narrow", sans-serif; font-size: 15px; letter-spacing: 0.05em; text-transform: uppercase;
+    border-radius: 999px; padding: 7px 16px; white-space: nowrap;
+  }
+  .state { display: flex; align-items: center; justify-content: center; height: 100%; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; font-size: 13px; color: rgba(255, 255, 255, 0.72); text-align: center; padding: 0 16px; }
+  .state.err { color: #fca5a5; }
+</style>
+</head>
+<body>
+<div class="embed" id="embed" hidden>
+  <div class="embed-top">
+    <div class="tile" id="tile"><span id="tileLetters">?</span></div>
+    <div class="names">
+      <div class="name" id="name">—</div>
+      <div class="sym" id="sym">—</div>
+    </div>
+  </div>
+  <div class="nums">
+    <div class="num">PRICE<strong id="price">—</strong></div>
+    <div class="num">MARKET CAP<strong id="mcap">—</strong></div>
+    <div class="num">CHANGE<strong id="change">—</strong></div>
+  </div>
+  <div class="embed-foot">
+    <span class="brand">Xanpad · Gno.land</span>
+    <a class="trade-btn" id="tradeLink" href="https://xanpad-xenon231techs-projects.vercel.app/" target="_blank" rel="noopener">Trade on Xanpad</a>
+  </div>
+</div>
+<div class="embed state" id="loadingState">Loading live price…</div>
+<div class="embed state err" id="errorState" hidden>Couldn’t load this token from the chain — the testnet RPC is having a moment. Try again in a bit.</div>
+<script>
+(function () {
+  var REGISTRY = 'gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2';
+  var RPC = 'https://rpc.latest.testnets.gno.land:443';
+  var SITE = 'https://xanpad-xenon231techs-projects.vercel.app';
+  var params = new URLSearchParams(location.search);
+  var symbol = (params.get('token') || '').trim().toUpperCase();
+  var loadingEl = document.getElementById('loadingState');
+  var errorEl = document.getElementById('errorState');
+  var embedEl = document.getElementById('embed');
+
+  function showError(msg) {
+    loadingEl.hidden = true;
+    embedEl.hidden = true;
+    if (msg) errorEl.textContent = msg;
+    errorEl.hidden = false;
+  }
+  if (!symbol || !/^[A-Z0-9]{1,8}$/.test(symbol)) {
+    showError('No token in this embed — add ?token=XAN to the URL.');
+    return;
+  }
+  function qeval(expr) {
+    return fetch(RPC + '/abci_query?path=vm/qeval&data=' + encodeURIComponent(btoa(expr)))
+      .then(function (res) {
+        if (!res.ok) throw new Error('RPC HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        var r = json.result && json.result.response;
+        if (!r) throw new Error('bad RPC response');
+        if (r.ResponseBase && r.ResponseBase.Error) throw new Error('qeval error');
+        var raw = r.ResponseBase ? r.ResponseBase.Data : r.Data;
+        var bytes = Uint8Array.from(atob(raw || ''), function (c) { return c.charCodeAt(0); });
+        return new TextDecoder('utf-8').decode(bytes);
+      });
+  }
+  function unwrap(s) {
+    var out = String(s || '').trim();
+    if (out.indexOf('("') === 0 && out.slice(-9) === '" string)') out = out.slice(2, -9);
+    var BS = '\u0000';
+    return out.replace(/\\\\/g, BS).replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\t/g, '\t').split(BS).join('\\');
+  }
+  function parseToken(line) {
+    var f = String(line || '').split('|');
+    if (f.length < 17) return null;
+    var history = f[13] ? f[13].split(',').map(Number).filter(function (n) { return Number.isFinite(n); }) : [];
+    return {
+      symbol: f[0], name: f[1], priceMicro: Number(f[7]),
+      marketCapUgnot: Number(f[8]), history: history,
+      imageURL: (f[14] || '').trim(),
+    };
+  }
+  qeval(REGISTRY + '.GetToken("' + symbol + '")')
+    .then(function (raw) {
+      var tok = parseToken(unwrap(raw));
+      if (!tok || tok.symbol !== symbol) throw new Error('token not found');
+      document.getElementById('tileLetters').textContent = tok.symbol.slice(0, 4);
+      if (tok.imageURL) {
+        var img = document.createElement('img');
+        img.src = tok.imageURL;
+        img.alt = '';
+        img.onerror = function () { img.remove(); };
+        document.getElementById('tile').appendChild(img);
+      }
+      document.getElementById('name').textContent = tok.name;
+      document.getElementById('sym').textContent = tok.symbol + ' · real GRC20 coin';
+      document.getElementById('price').textContent = (tok.priceMicro / 1e6).toFixed(4) + ' ugnot';
+      document.getElementById('mcap').textContent = (tok.marketCapUgnot / 1e6).toLocaleString('en-US') + ' GNOT';
+      var changeEl = document.getElementById('change');
+      if (tok.history.length >= 2 && tok.history[0]) {
+        var pct = ((tok.history[tok.history.length - 1] - tok.history[0]) / tok.history[0]) * 100;
+        changeEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '% since launch';
+        changeEl.className = pct >= 0 ? 'up' : 'down';
+      } else {
+        changeEl.textContent = '—';
+      }
+      document.getElementById('tradeLink').href = SITE + '/?token=' + encodeURIComponent(tok.symbol);
+      loadingEl.hidden = true;
+      errorEl.hidden = true;
+      embedEl.hidden = false;
+    })
+    .catch(function () { showError(); });
+})();
+</script>
+</body>
+</html>

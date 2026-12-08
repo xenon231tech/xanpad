@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xanpad guides — how to buy, launch, claim, and add a token to Adena</title>
+<meta name="description" content="Step-by-step guides for Xanpad on Gno.land (Onyx testnet): buy a token, launch your own coin, claim creator fees, and add a token to your Adena wallet.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.docs { max-width: 860px; padding: 28px 0 64px; }
+.docs h1 { font-size: 44px; margin: 8px 0 12px; }
+.docs h2 { font-size: 26px; margin: 36px 0 10px; }
+.docs h3 { font-size: 20px; margin: 24px 0 8px; }
+.docs p { color: var(--muted); max-width: 72ch; overflow-wrap: anywhere; }
+.docs p strong, .docs li strong { color: var(--text); }
+.docs ul, .docs ol { color: var(--muted); padding-left: 20px; }
+.docs li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.docs pre {
+  background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-faint);
+  border-radius: var(--r-md); padding: 14px 16px; margin: 12px 0;
+  overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.6;
+  color: var(--text); white-space: pre;
+}
+.docs pre .c { color: var(--faint); }
+.docs pre .g { color: var(--mint); }
+.docs table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+.docs th, .docs td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-faint); vertical-align: top; }
+.docs th { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.docs td { color: var(--muted); }
+.docs td:first-child { font-family: var(--mono); color: var(--text); white-space: nowrap; }
+.docs .table-wrap { overflow-x: auto; }
+.docs .back-link { font-family: var(--mono); font-size: 13px; }
+.docs .warn {
+  background: rgba(115, 224, 169, 0.08); border: 1px solid rgba(115, 224, 169, 0.4);
+  border-radius: var(--r-md); padding: 14px 16px; font-size: 14px; color: var(--text);
+}
+.docs .warn strong { color: var(--mint); }
+@media (max-width: 560px) { .docs h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<div class="page docs">
+  <p><a class="back-link" href="./">← Back to Xanpad</a></p>
+  <p class="eyebrow">Xanpad · Gno.land · Onyx testnet</p>
+  <h1>Guides — how Xanpad works</h1>
+  <p>Step-by-step guides for buying, launching, claiming, and adding a token
+  to your wallet. Every step below is how the live site actually works —
+  nothing here is a mockup.</p>
+  <p class="warn"><strong>Testnet only.</strong> Xanpad runs on the Gno.land
+  Onyx testnet (chain-id <code>onyx-1</code>). All GNOT here is testnet play
+  money with no real value. You need the <strong>Adena</strong> wallet
+  (adena.app) and testnet GNOT from the faucet at
+  <a href="https://faucet.gno.land/" target="_blank" rel="noopener">faucet.gno.land</a>
+  before anything below.</p>
+
+  <h2>How to buy a token</h2>
+  <ol>
+    <li><strong>Get test GNOT.</strong> Open <a href="https://faucet.gno.land/" target="_blank" rel="noopener">faucet.gno.land</a>, paste your Adena address, and claim testnet GNOT. The header of this site has a "Get test GNOT" button that goes to the same place.</li>
+    <li><strong>Connect your wallet.</strong> Click <strong>Connect Wallet</strong> (top right) and approve in Adena. Your address and live GNOT balance appear in the header.</li>
+    <li><strong>Pick a token.</strong> Open any token card on the Launches page — or paste its symbol into the Explorer (<a href="?view=explorer">Explorer</a>). The token page shows the live price, market cap, pool backing, and price chart.</li>
+    <li><strong>Enter an amount in GNOT</strong> in the Buy box. The quote updates live from the pool (<code>QuoteBuy</code>): it shows how many tokens you get and the 1% trade fee. The 0.1 / 0.5 / 1 / 5 GNOT buttons fill the amount for you, and the slippage setting (0.5% / 1% / 2% / custom) is your guard against the price moving while the transaction confirms.</li>
+    <li><strong>Click Buy and confirm in Adena.</strong> Buys need no approval — you send GNOT, the pool sends you tokens. Your new balance shows in <strong>My Holdings</strong> and in Adena, because the token is a real GRC20 coin.</li>
+  </ol>
+  <p>Two honest notes: every buy pushes the price up (and every sell pulls it
+  down) — that is the bonding curve, the same price for everyone at any
+  moment. And every trade costs 1%, split 50/50 between the token creator
+  and the platform.</p>
+
+  <h2>How to sell a token</h2>
+  <ol>
+    <li>Open the token and enter a <strong>whole-token</strong> amount in the Sell box (sells must be whole tokens — the curve pays out in whole ugnot).</li>
+    <li><strong>Approve first, then sell.</strong> Your tokens are real GRC20 coins in your wallet, so the pool can only move them with your permission: the first sell asks Adena for one <code>Approve</code> (letting the pool pull your tokens), then the <code>Sell</code> itself. The "Sell all" button sells your full balance.</li>
+  </ol>
+
+  <h2>How to launch a token</h2>
+  <ol>
+    <li><strong>Open <a href="?view=launch">Create a Coin</a>.</strong> Fill in a name, a ticker (1–8 letters or digits), a description, and optionally a square image (upload, or paste an image URL).</li>
+    <li><strong>File the request — exactly 15 GNOT.</strong> Click <strong>Create a Coin</strong> and confirm in Adena. The request is filed on-chain, public, and refundable until it is fulfilled.</li>
+    <li><strong>Wait for the deploy — it is automatic.</strong> A launch is two steps, honestly: your request, then the deployer deploys your token realm and its bonding-curve pool and registers the token. A Gno realm cannot deploy another realm, so there is no one-click on-chain launch — but you do not have to do anything for step two. Track it in <strong>My launches</strong> on the same page: pending requests show as "Pending — deploying automatically", and live tokens link straight to their page.</li>
+    <li><strong>Your token starts at 0.0300 ugnot</strong> with a 30 GNOT market cap and a fixed supply of 1,000,000,000 tokens, all minted to its pool. Trading opens the moment it is registered.</li>
+  </ol>
+  <p>If you change your mind before the token deploys, cancel the request from
+  <strong>My launches</strong> (or the pending-requests list) for a full
+  15 GNOT refund. Once the token is live, the request is gone and the fee
+  stays with the platform.</p>
+
+  <h2>How to claim creator fees</h2>
+  <p>Every trade in your token costs 1%. Half of it — <strong>0.5% of every
+  trade</strong> — accrues to you, the creator, on-chain. It never expires
+  and you can claim it any time:</p>
+  <ol>
+    <li><strong>Connect the wallet that created the token.</strong> Only the creator address can claim that token's fees.</li>
+    <li><strong>Open the Creator earnings section</strong> on the Launches page (or the token page) — it shows the claimable amount per token, live from the chain. Click <strong>Claim</strong> next to a token.</li>
+    <li><strong>Confirm in Adena.</strong> The claim is a small on-chain call (<code>ClaimCreatorFees</code> on the token's pool realm) with a small gas fee. The claimed GNOT lands in your wallet; the dashboard updates on the next refresh.</li>
+  </ol>
+
+  <h2>How to add a token to Adena</h2>
+  <p>Xanpad tokens are real GRC20 coins — each one registers itself in the
+  chain's GRC20 registry when it launches, so Adena can add it by realm
+  path:</p>
+  <ol>
+    <li>Open the token page and click <strong>Copy token realm path</strong>. It looks like <code>gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_token_xan</code>.</li>
+    <li>In Adena, add a custom token and paste that realm path.</li>
+    <li>The token appears in Adena with its live balance. You can also verify the token on its official gnoweb page — every token page links to it, and the <a href="?view=explorer">Explorer</a> lists every token and pool realm with its gnoweb link.</li>
+  </ol>
+
+  <h2>Where to look things up</h2>
+  <ul>
+    <li><strong><a href="?view=explorer">Explorer</a></strong> — look up tokens, addresses, transactions and blocks.</li>
+    <li><strong><a href="?view=analytics">Analytics</a></strong> — launchpad totals, volume by token, launches by day.</li>
+    <li><strong><a href="docs.html">API docs</a></strong> — read the registry yourself with qeval examples.</li>
+    <li><strong>Registry on gnoweb</strong> — <a href="https://latest.testnets.gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2" target="_blank" rel="noopener">xanpad_registry_v2</a>.</li>
+    <li><strong><a href="https://github.com/xenon231tech/xanpad" target="_blank" rel="noopener">GitHub — xenon231tech/xanpad</a></strong> — source, README, and the issue tracker for bug reports.</li>
+  </ul>
+
+  <p><a class="back-link" href="./">← Back to Xanpad</a></p>
+</div>
+</body>
+</html>

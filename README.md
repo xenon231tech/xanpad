@@ -1,6 +1,6 @@
 # Xanpad — a REAL GRC20 memecoin launchpad on Gno.land
 
-**Status: LIVE on Onyx (v2 registry) — XAN, K + KOMODO launched, website live, demo video on YouTube.**
+**Status: LIVE on Onyx (v2 registry) — XAN, K + KOMODO launched, website live with 45 features + Explorer, demo video on YouTube. CENDRA (Cendrawasih) launch in progress — request pending on-chain, token not live yet.**
 The v2 registry (`xanpad_registry_v2`, creation fee **15 GNOT**) is deployed
 and enabled; XAN, K and KOMODO are live on it with real GRC20 tokens and pools.
 The v1 registry (`xanpad_registry`, 0.01 GNOT fee) and its XAN/K realms are
@@ -275,11 +275,35 @@ everywhere is **15 GNOT**. Logo: `frontend/assets/logo.png`
 `frontend/favicon.png` (64×64) — flat geometric X mark, mint→
 periwinkle gradient on dark, no text, transparent background.
 
+### What the site has (8 Dec 2026 — 45 features + Explorer)
+
+Beyond the base launch/trade flow, the site now ships: search,
+watchlist, Token of the Day, Top Traders / Top Creators, Hot Now,
+milestones, whale watch, new-launches feed, recently viewed, per-token
+trade history, My Holdings (live `BalanceOf` values), My Launches
+tracker (pending → live status of your requests), creator earnings
+dashboard (claimable fees per token), slippage selector + quick-buy
+presets + bonding-curve visualizer + gas estimate, price alerts,
+trade notifications, safety badge, creator/trader pages, compare
+tokens, supply distribution, volume chart, per-token comments,
+CSV export, share cards, OG preview (`/api/og?token=X`), API docs
+(`docs.html`), Guides (`guides.html`), Analytics (`?view=analytics`),
+Changelog (`changelog.html`), network status in the header, PWA
+manifest, and an embeddable price widget (`embed.html`).
+Plus a built-in **Explorer** (`?view=explorer`): look up any token,
+address, tx hash, or block height against the live chain, with
+"View on gnoweb" links for every realm. No mock data anywhere — every
+number is a live qeval/RPC read. Feature backlog:
+`docs/website-features-backlog.md` (items 1–45, all live).
+
 ## Live deployment
 
 - **Website:** https://xanpad-xenon231techs-projects.vercel.app/
-  (Vercel project `xanpad`, deployment `dpl_FCTdPurhrFzjXssEiYiNikstWdap`,
-  READY, SSO off; repointed to the v2 registry, 15 GNOT fee copy).
+  (Vercel project `xanpad`, latest deployment
+  `dpl_DrrUtBFYrV59KtFHbonnipiDJ2tQ` (round 8, 8 Dec ~20:15 WIB),
+  READY, SSO off; earlier deploys: batch 6 `dpl_CBbmPnneoPuHmbk7GXfRoncHjxfM`,
+  batch 2 `dpl_CLMzse38CEFJWMf65izH763t2nbL`, Explorer
+  `dpl_Dx7qpkoXqMRVey3XBw3sb4ebUxo5`).
 - **v2 registry (Onyx):**
   `gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2`
   — https://latest.testnets.gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2
@@ -320,12 +344,18 @@ periwinkle gradient on dark, no text, transparent background.
   Indonesia that eats deer for breakfast — now a memecoin on
   Gno.land." TokenCount 3 after launch; pool holds the full 1e15
   base units.
-- **Verified live after both launches:** TokenCount 2, RequestCount 0,
-  Stats `(2, 0, 0, 30000000)` — the 30,000,000 ugnot fees figure is
-  the two 15 GNOT creation fees, now claimable platform fees
-  (`PlatformFees() == 30000000`). Both `GetToken` rows show creator =
-  hunting wallet, launch price 0.0300 ugnot, MC 30 GNOT, 0 trades.
-  All four token/pool realms gnoweb 200.
+- **Verified live (8 Dec 2026, after KOMODO):** TokenCount 3,
+  RequestCount 0, Stats `(3, 1, 1000000, 45010000)` — 3 tokens, 1 trade,
+  1 GNOT volume, 45.01 GNOT fees (the 45,000,000 ugnot is the three
+  15 GNOT creation fees, now claimable platform fees;
+  `PlatformFees() == 45000000`). XAN price 0.032012 ugnot (priceMicro
+  32012), MC 32.012 GNOT after the real 1-GNOT demo buy; creator fees
+  on XAN 5,000 ugnot. All six token/pool realms gnoweb 200.
+- **CENDRA (launching, not live yet):** name Cendrawasih, symbol CENDRA,
+  "The bird of paradise from Papua — feathers so bright they look
+  painted by the sky itself. Now a memecoin on Gno.land." Request
+  pending on-chain at height 1712802 (filed 8 Dec ~20:18 WIB); the
+  deployer is launching it — TokenCount still 3 until it registers.
 - **Creator note:** v2 XAN + K were filed by the **hunting wallet**
   (the only wallet this environment can sign with), so the creator of
   both v2 tokens is the hunting wallet
@@ -335,10 +365,16 @@ periwinkle gradient on dark, no text, transparent background.
   website's "Claim creator fees" button does not show for the Adena.
   The 15 GNOT request fee per token goes to the registry and becomes
   claimable platform fees after registration — it is not burned.
-- **Total v2 spend:** 47.0442 GNOT (registry 3.8973 + XAN request
-  15.2272 + XAN launch 6.4138 + K request 15.1841 + K launch 6.3218);
-  hunting wallet balance 78.638660 → 31.594460 GNOT, sequence 57.
-- GitHub: https://github.com/xenon231tech/xanpad (commit `5e2071683ffc1b50df3a012867375243d2b62dc0`, 31 text files, pushed 8 Dec 2026).
+- **Total v2 spend:** 68.6877 GNOT (registry 3.8973 + XAN request
+  15.2272 + XAN launch 6.4138 + K request 15.1841 + K launch 6.3218 +
+  KOMODO 21.6435); hunting wallet balance 78.638660 → 31.594460 GNOT
+  after XAN/K, +300 GNOT faucet claimed 8 Dec ~09:49 WIB, −1 GNOT
+  demo buy, −21.6435 KOMODO → **308.384660 GNOT, sequence 62** after
+  KOMODO (8 Dec ~15:37 WIB).
+- GitHub: https://github.com/xenon231tech/xanpad (first push commit
+  `5e2071683ffc1b50df3a012867375243d2b62dc0`, 31 text files; second push
+  commit `21e682572eaee1504b1b4e0b1fc8c1927e8c0220`, 10 text files —
+  README/SUBMISSION + video build scripts, both 8 Dec 2026).
 - Demo video: **built 8 Dec 2026** — 93.0s, 1920×1080, English Piper
   narration, real live v2 screenshots + a real 1-GNOT XAN buy on Onyx
   (tx `+FrlmTYsF8FhnZEVwnOaVqrpFhVbyUnla8ytj9cEBvM=`, height 1703271,

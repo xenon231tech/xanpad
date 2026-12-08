@@ -25,8 +25,11 @@ BASE = "https://api.vercel.com"
 TEAM_ID = "team_tyAYJqnkNlm1Wn8MES9wYfHU"
 SITE_DIR = "/home/hatch/workspace/gnome-tavern-xanpad/frontend"
 FILES = ["index.html", "style.css", "app.js", "favicon.png",
-         "assets/logo.png", "assets/logo-source-1600.png",
-         "api/upload.js", "demo-video.mp4"]
+         "assets/logo.png", "assets/logo-source-1600.png", "assets/icon-192.png",
+         "api/upload.js", "api/og.js", "api/comments.js", "vercel.json",
+         "docs.html", "embed.html", "manifest.webmanifest",
+         "guides.html", "changelog.html",
+         "demo-video.mp4"]
 PROJECT_NAME = "xanpad"
 
 

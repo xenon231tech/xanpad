@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xanpad — What's new</title>
+<meta name="description" content="Xanpad changelog: every shipped feature with dates, from the first registry deploy to the latest website batch.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.docs { max-width: 860px; padding: 28px 0 64px; }
+.docs h1 { font-size: 44px; margin: 8px 0 12px; }
+.docs h2 { font-size: 26px; margin: 36px 0 10px; }
+.docs h3 { font-size: 20px; margin: 24px 0 8px; }
+.docs p { color: var(--muted); max-width: 72ch; overflow-wrap: anywhere; }
+.docs p strong, .docs li strong { color: var(--text); }
+.docs ul { color: var(--muted); padding-left: 20px; }
+.docs li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.docs pre {
+  background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-faint);
+  border-radius: var(--r-md); padding: 14px 16px; margin: 12px 0;
+  overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.6;
+  color: var(--text); white-space: pre;
+}
+.docs pre .c { color: var(--faint); }
+.docs pre .g { color: var(--mint); }
+.docs table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+.docs th, .docs td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border-faint); vertical-align: top; }
+.docs th { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.docs td { color: var(--muted); }
+.docs td:first-child { font-family: var(--mono); color: var(--text); white-space: nowrap; }
+.docs .table-wrap { overflow-x: auto; }
+.docs .back-link { font-family: var(--mono); font-size: 13px; }
+.docs .warn {
+  background: rgba(115, 224, 169, 0.08); border: 1px solid rgba(115, 224, 169, 0.4);
+  border-radius: var(--r-md); padding: 14px 16px; font-size: 14px; color: var(--text);
+}
+.docs .warn strong { color: var(--mint); }
+.docs .change-date { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mint); margin: 28px 0 4px; }
+@media (max-width: 560px) { .docs h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<div class="page docs">
+  <p><a class="back-link" href="./">← Back to Xanpad</a></p>
+  <p class="eyebrow">Xanpad · Gno.land · Onyx testnet</p>
+  <h1>What's new</h1>
+  <p>Everything shipped so far, newest first. Xanpad was built in one day —
+  8 December 2026 — for the Gnome Tavern Hackathon.</p>
+  <p><a class="btn btn-primary" href="https://github.com/xenon231tech/xanpad/issues" target="_blank" rel="noopener">Report a bug</a></p>
+
+  <p class="change-date">8 Dec 2026 — Round 8</p>
+  <h2>My launches, earnings, guides, status, analytics</h2>
+  <ul>
+    <li><strong>My Launches tracker</strong> — track your own launch requests (pending → live) from the Create page.</li>
+    <li><strong>Creator earnings dashboard</strong> — claimable creator fees per token, with a claim button per token.</li>
+    <li><strong>Guides page</strong> — step-by-step: buy, sell, launch, claim fees, add a token to Adena.</li>
+    <li><strong>Network status in the header</strong> — green/red dot plus the latest block height, live from the RPC.</li>
+    <li><strong>Analytics page</strong> — launchpad totals, volume by token, all-tokens table, launches by day (estimated from block heights).</li>
+    <li><strong>This changelog</strong> — plus a bug-report link to GitHub issues.</li>
+  </ul>
+
+  <p class="change-date">8 Dec 2026 ~19:45 WIB</p>
+  <h2>Explorer page</h2>
+  <p>Xanpad's own block/token explorer: look up tokens, addresses,
+  transactions and blocks, with a "View on gnoweb" link for every realm.
+  Gno.land has no Etherscan-style explorer, so this page is the way to
+  inspect Xanpad activity on-chain.</p>
+
+  <p class="change-date">8 Dec 2026 ~19:17 WIB</p>
+  <h2>Batch 2 — 38 features</h2>
+  <p>Search, watchlist, Token of the Day, Top Traders, Top Creators,
+  Milestones, Whale watch, new-launches feed, slippage, sell-all / buy-max,
+  faucet button + live GNOT balance, bonding-curve visualizer, chart
+  tooltips, price alerts, trade notifications, Activity filters, My Trades,
+  gas estimates, Hot Now, safety badges, creator + trader pages, supply
+  distribution, token compare, volume chart, prolific-creator badges, share
+  cards, share-your-trade, OG previews, API docs, PWA + embed widget,
+  3-step onboarding, per-token comments, CSV export, recently viewed.</p>
+
+  <p class="change-date">8 Dec 2026 ~17:08 WIB</p>
+  <h2>Batch 1 — 6 features</h2>
+  <p>Stats strip, trending + sort with % change, My Holdings, quick-buy
+  presets, bonding-curve progress to 100 GNOT with a MOON badge, and
+  per-token trade history in the token modal.</p>
+
+  <p class="change-date">8 Dec 2026 ~15:37 WIB</p>
+  <h2>KOMODO launched — 3rd token</h2>
+  <p>The Komodo — a cartoon dragon-lizard mascot, the last dragon on Earth —
+  became the third real GRC20 token on Xanpad, after XAN and K.</p>
+
+  <p class="change-date">8 Dec 2026 ~10:22 WIB</p>
+  <h2>Demo video + GitHub</h2>
+  <p>93-second demo video built and hosted on the site (uploaded to YouTube
+  ~15:18 WIB), and the source published at
+  <a href="https://github.com/xenon231tech/xanpad" target="_blank" rel="noopener">github.com/xenon231tech/xanpad</a>.</p>
+
+  <p class="change-date">8 Dec 2026 ~09:43 WIB</p>
+  <h2>Registry v2 — 15 GNOT launch fee, real GRC20 relaunch</h2>
+  <p>The v1 registry (0.01 GNOT fee) was replaced by registry v2 with a
+  15 GNOT launch fee. XAN and K were relaunched as real GRC20 tokens with
+  their own bonding-curve pools, and the auto-launcher started deploying
+  pending requests without waiting for approval.</p>
+
+  <p class="change-date">8 Dec 2026 ~08:24 WIB</p>
+  <h2>First launch — website live, registry v1, XAN + K</h2>
+  <p>The Xanpad website went live, the first registry deployed, and XAN and
+  K launched as the first tokens. Every token a real GRC20 coin from day
+  one — its own token realm plus its own pool.</p>
+
+  <h2>Not yet built</h2>
+  <p>Three ideas need a new registry version (protocol work, not website
+  work) — they are not on this site yet: social links per token (X /
+  Telegram / website), graduation to a real AMM pool, and limit orders.
+  The bonding curve is instant-only today.</p>
+
+  <p><a class="back-link" href="./">← Back to Xanpad</a></p>
+</div>
+</body>
+</html>
