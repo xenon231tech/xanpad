@@ -21,10 +21,10 @@ never fakes a one-click on-chain launch.
 ## Form values
 
 - **Name:** Xanpad
-- **Brief:** A real-GRC20 memecoin launchpad on Gno.land (Onyx testnet). Launch a token for 15 GNOT and trade it instantly on a constant-product bonding curve — no liquidity pool to seed, no counterparty needed. Every launched token is its own GRC20 realm, so it can be added to Adena and transferred like any token. Every trade costs 1%, split 50/50 between the token creator and the platform. Testnet play money only.
+- **Brief:** A real-GRC20 memecoin launchpad on Gno.land (Onyx testnet). Launch a token for 15 GNOT and trade it instantly on a bonding curve. Every token is its own GRC20 realm, addable to Adena. 1% trade fee, split 50/50 creator/platform. (227 chars — DoraHacks brief field caps at 256; the first version was too long and the form rejected it 8 Dec ~15:20 WIB)
 - **Website:** https://xanpad-xenon231techs-projects.vercel.app/ (Vercel project `xanpad`, deployment `dpl_FCTdPurhrFzjXssEiYiNikstWdap`, READY, SSO off)
-- **GitHub:** TBD — user creates the repo (suggested: `https://github.com/xenon231tech/xanpad`)
-- **Video:** TBD — user uploads the demo video to YouTube
+- **GitHub:** https://github.com/xenon231tech/xanpad (commit `5e2071683ffc1b50df3a012867375243d2b62dc0`, 31 text files, pushed 8 Dec 2026)
+- **Video:** https://youtu.be/1ydFgoBez64 (YouTube, uploaded by user 8 Dec 2026; also hosted at https://xanpad-xenon231techs-projects.vercel.app/demo-video.mp4 — 93.0s, 1920×1080, English narration, real live v2 site + real 1-GNOT XAN buy on Onyx, tx `+FrlmTYsF8FhnZEVwnOaVqrpFhVbyUnla8ytj9cEBvM=` height 1703271)
 - **Logo:** `frontend/assets/logo.png` (flat geometric X mark, mint→periwinkle gradient on dark, no text)
 - **Tags:** main Crypto / Web3, sub-category DeFi, L1 Gno.land, L2/Appchains/Other empty
 - **Team Info:** Solo builder — Mohamad Ikhsan (Xann). Built the Gno realms (registry, GRC20 token template, bonding-curve pool template, off-chain deployer), frontend, and demo video.
@@ -131,6 +131,6 @@ internal ledger, no fake balances.
 - [x] Onyx deploy: `python3 deploy/deploy-xanpad-v2.py setup` — registry v2 live 8 Dec 2026 (addpkg `veRnpghCo7x/5UsS8Jc1aDJ0U1vwakiCsK8d8GwXbic=`, height 1702512, cost 3.8973 GNOT)
 - [x] First launches on Onyx: XAN + K requested (15 GNOT each) + `deploy-xanpad-v2.py launch` — both live 8 Dec 2026 (TokenCount 2, PlatformFees 30,000,000 ugnot)
 - [x] Vercel deploy: https://xanpad-xenon231techs-projects.vercel.app/ — production URL 200, SSO off, deployment `dpl_FCTdPurhrFzjXssEiYiNikstWdap`
-- [ ] Demo video: record against the live site with a real launched token, user uploads to YouTube
-- [ ] GitHub repo created by user; text files pushed (one batched push); repo description/website/topics set
+- [x] Demo video: 93.0s, 1920×1080, English Piper narration, real live v2 screenshots + real 1-GNOT XAN buy (tx `+FrlmTYsF8FhnZEVwnOaVqrpFhVbyUnla8ytj9cEBvM=`, height 1703271); hosted at https://xanpad-xenon231techs-projects.vercel.app/demo-video.mp4 (SHA-256 verified); user uploads to YouTube
+- [x] GitHub repo created by user; text files pushed (one batched push, commit `5e20716`); repo description set
 - [x] README.md + this file updated with real links (no TBD left)

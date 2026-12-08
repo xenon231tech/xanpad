@@ -1,0 +1,1 @@
+[0:a]adelay=400|400[a0];[1:a]adelay=9555|9555[a1];[2:a]adelay=19546|19546[a2];[3:a]adelay=33438|33438[a3];[4:a]adelay=41153|41153[a4];[5:a]adelay=56403|56403[a5];[6:a]adelay=63073|63073[a6];[7:a]adelay=77766|77766[a7];[8:a]adelay=86723|86723[a8];[a0][a1][a2][a3][a4][a5][a6][a7][a8]amix=inputs=9:normalize=0[aout]

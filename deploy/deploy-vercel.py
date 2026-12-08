@@ -26,7 +26,7 @@ TEAM_ID = "team_tyAYJqnkNlm1Wn8MES9wYfHU"
 SITE_DIR = "/home/hatch/workspace/gnome-tavern-xanpad/frontend"
 FILES = ["index.html", "style.css", "app.js", "favicon.png",
          "assets/logo.png", "assets/logo-source-1600.png",
-         "api/upload.js"]
+         "api/upload.js", "demo-video.mp4"]
 PROJECT_NAME = "xanpad"
 
 

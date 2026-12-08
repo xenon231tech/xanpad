@@ -1,8 +1,8 @@
 # Xanpad — a REAL GRC20 memecoin launchpad on Gno.land
 
-**Status: LIVE on Onyx (v2 registry) — XAN + K launched, website live.**
+**Status: LIVE on Onyx (v2 registry) — XAN, K + KOMODO launched, website live, demo video on YouTube.**
 The v2 registry (`xanpad_registry_v2`, creation fee **15 GNOT**) is deployed
-and enabled; XAN and K are live on it with real GRC20 tokens and pools.
+and enabled; XAN, K and KOMODO are live on it with real GRC20 tokens and pools.
 The v1 registry (`xanpad_registry`, 0.01 GNOT fee) and its XAN/K realms are
 **abandoned** — still on-chain (deployed realms cannot be deleted), but no
 longer used by the website. See [Live deployment](#live-deployment).
@@ -307,6 +307,19 @@ periwinkle gradient on dark, no text, transparent background.
   code 0. RegisterToken `gr30JGbKU+GDSgByrfH8B9q/rsN7pNhiRFXAXI8DjmE=`
   height 1702755, gas 3,745,706, code 0. Launch cost 6.3218 GNOT.
   Pool holds the full 1e15 base units.
+- **KOMODO (v2):** token `xanpad_token_v2_komodo`, pool `xanpad_pool_v2_komodo`
+  (pool `g18gmt8nqdsr85y90jmjck5thggwc3aqgm9vx2uz`). Request tx
+  `ReNLld9U6Gx4gfZGr1jLRocr+DhMP5LZOkFkVa5whSw=` height 1708281
+  (cost 15.1958 GNOT incl. the 15 GNOT fee). Token addpkg
+  `A9vdh2FgtjUy6OrnY9yQlI/fgSOJGjXaN6H0rtXRAkk=` height 1708289,
+  code 0. Pool addpkg `yYpTxxAMdicXoFYT6m5ahgYEJ2JuBzzY1Z7tJ1wFCjY=`
+  height 1708319, code 0. RegisterToken
+  `GD7vnyIQg17w+56AS872NnizO3a8MODbeMzDpwTRuBk=` height 1708353,
+  gas 3,782,884, code 0. Launch cost 6.4477 GNOT (total KOMODO
+  21.6435 GNOT). "The last dragon on Earth. A 3-meter lizard from
+  Indonesia that eats deer for breakfast — now a memecoin on
+  Gno.land." TokenCount 3 after launch; pool holds the full 1e15
+  base units.
 - **Verified live after both launches:** TokenCount 2, RequestCount 0,
   Stats `(2, 0, 0, 30000000)` — the 30,000,000 ugnot fees figure is
   the two 15 GNOT creation fees, now claimable platform fees
@@ -325,9 +338,14 @@ periwinkle gradient on dark, no text, transparent background.
 - **Total v2 spend:** 47.0442 GNOT (registry 3.8973 + XAN request
   15.2272 + XAN launch 6.4138 + K request 15.1841 + K launch 6.3218);
   hunting wallet balance 78.638660 → 31.594460 GNOT, sequence 57.
-- GitHub: **not created yet** (user creates the repo).
-- Demo video: **not built yet** (record against the live site once
-  deployed).
+- GitHub: https://github.com/xenon231tech/xanpad (commit `5e2071683ffc1b50df3a012867375243d2b62dc0`, 31 text files, pushed 8 Dec 2026).
+- Demo video: **built 8 Dec 2026** — 93.0s, 1920×1080, English Piper
+  narration, real live v2 screenshots + a real 1-GNOT XAN buy on Onyx
+  (tx `+FrlmTYsF8FhnZEVwnOaVqrpFhVbyUnla8ytj9cEBvM=`, height 1703271,
+  1 GNOT → 31,945,788 XAN). Hosted at
+  https://xanpad-xenon231techs-projects.vercel.app/demo-video.mp4
+  (SHA-256 verified identical to `docs/demo-video.mp4`); on YouTube at
+  https://youtu.be/1ydFgoBez64 (uploaded by the user 8 Dec 2026).
 
 ## Honest limits
 
