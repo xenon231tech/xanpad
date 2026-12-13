@@ -184,6 +184,161 @@ frontend-only unless noted. No realm changes. No mock data.
     hidden ≤560px by existing design, so on phones the Explorer is
     reached via the footer link or ?view=explorer.
 
+## Round 9 — user requests 9 Des ~04:09–04:23 WIB (Xann: "kasih keterangan
+## pending" + "Tambahin estimasi USD")
+
+46. Pending Launches section — the public home-page section above the
+    Live Launches grid showing every ListRequests row with status
+    "pending" (PENDING badge, name, symbol, description, image or
+    gradient fallback, creator short address, request block height +
+    estimated age, "Deploying — waiting for chain approval"). No price,
+    market cap, or Buy/Sell on pending cards — the pool does not exist
+    yet, so any number would be invented. Refreshes with the 30s
+    refreshAll, so a fulfilled request moves itself to Live Launches.
+    Honest empty state ("No pending launches") when none are pending;
+    a failed ListRequests read keeps the last good list instead of
+    flashing a false empty state (new requestsLoaded flag).
+    ✅ LIVE 9 Des ~04:15 WIB, deploy dpl_DKcrkiQTbCw7tAAGFKJ13xQYb3hx —
+    production HTTP 200, served markers verified via curl (pendingSection
+    / pendingGrid / "Pending Launches" in index.html, renderPendingLaunches
+    in app.js, pending-card styles in style.css). Live state at deploy:
+    ListRequests empty, TokenCount 5 (KNJ went live 04:12 WIB via the
+    auto-launcher), so the honest empty state is the correct render.
+    Check script docs/check-xanpad-pending.mjs covers both states
+    (live empty state + stubbed KNJ-pending row for the card render),
+    but the headless run is BLOCKED in this environment: Chromium's
+    CONNECT gets HTTP 403 from the egress proxy while curl succeeds,
+    and the follow-up raw-socket diagnostic was declined by the user —
+    do not retry it. DOM render + 390px overflow for this section are
+    therefore NOT headless-verified; re-run the check script when the
+    proxy/browser path works again.
+47. USD estimates — small dollar figures next to GNOT values (token
+    price, market cap, holdings value, trade amounts, volume, fees,
+    creator earnings, buy/sell quotes, Top Traders/Creators/Hot Now,
+    Token of the Day, Just launched, creator page). Priced from the
+    MAINNET GNOT price on CoinGecko (id `gno-land` — NOT `gno`/Gnosis,
+    ~2000x more expensive; the code comments this trap explicitly).
+    The GNOT number always stays; USD is only an estimate. A visible
+    note under the hero stats strip says the estimates use the mainnet
+    price and testnet GNOT itself is worth $0. Price fetched once at
+    load + every 5 min (never every 30s — CoinGecko free rate limit);
+    on ANY fetch failure the price is dropped and every USD figure
+    hides instead of showing a stale number.
+    ✅ LIVE 9 Des ~04:30 WIB, deploy dpl_13mtfwuGrgq424uSdYXBwjNwiLR7 —
+    production HTTP 200, served markers verified via curl (usdNote in
+    index.html, refreshGnotUsd/gno-land/usdPriceHTML in app.js, usd-est
+    styles in style.css, changelog entry). Live price at verification:
+    CoinGecko gno-land $0.03757182 (symbol `gnot`, name `Gno.land` —
+    confirmed the right token). Formatter functions extracted from the
+    SHIPPED app.js and run in Node against live chain values: KNJ MC
+    362.268 GNOT → ≈ $13.61, KNJ price 0.362268 ugnot → ≈ $0.0000000136,
+    XAN MC 32.012 GNOT → ≈ $1.20, Stats volume 475.326069 GNOT →
+    ≈ $17.86, fees 79.75326 GNOT → ≈ $3.00, KNJ 75 GNOT trade → ≈ $2.82;
+    price unknown → USD hidden (""). Same headless caveat as item 46:
+    DOM render + 390px overflow NOT headless-verified (egress proxy
+    blocks Chromium CONNECT); re-run docs/check-xanpad-pending.mjs when
+    the browser path works again. Not covered: Analytics page MC/volume
+    (same helpers apply — cheap follow-up if wanted).
+48. Gnoscan links in Explorer — every Explorer result now links out to
+    Gnoscan (gnoscan.io, the Gno.land explorer by Onbloc) next to the
+    existing gnoweb links (gnoweb kept: it shows realm source, Gnoscan
+    shows chain data). Tx lookup gets "View on Gnoscan"; block lookup
+    gets a block link plus a Gnoscan link on every tx hash in the
+    block; address lookup gets "View address on Gnoscan" (and the old
+    note saying no address pages exist was corrected — Gnoscan has
+    account pages, gnoweb does not); token lookup gets "Token on
+    Gnoscan" plus token/pool realm links on Gnoscan; token directory
+    rows get a Gnoscan link; recent-blocks rows get one too (the row
+    changed from <button> to a div with role=button + Enter/Space, so
+    it can legally hold a link; the link stops propagation so it does
+    not also open the block in-explorer). URL patterns, chainId
+    onyx-1: /transactions/details?chainId=onyx-1&txhash=<hex WITHOUT
+    0x> (the 0x is stripped — Gnoscan wants bare hex), /block/<height>,
+    /account/<g1...>, /tokens/<full realm path>, /realms/details?path=
+    <URL-encoded realm path>. Explorer intro + directory heading
+    updated (they used to say Gno.land has no Etherscan-style
+    explorer). No RPC, trade-math, or other-feature changes.
+    ✅ LIVE 9 Des ~04:50 WIB, deploy dpl_94LXV37emx7LALWov3EgGLmiGGP9 —
+    production HTTP 200, served markers verified via curl (new intro +
+    directory heading in index.html; all 5 gnoscan*URL builders +
+    "View on Gnoscan" + explorer-block-gnoscan in served app.js; rule
+    in served style.css). Builder functions extracted from the SERVED
+    app.js and run in Node: all 5 URL checks passed, including the
+    user's exact example tx URL reproduced byte-for-byte
+    (txhash=88043be9d5183cdb66ccdf44a530664796e6b6abf8a363564aa1819f998531cc).
+    All 5 Gnoscan URL patterns also return HTTP 200 via curl (tx,
+    block 1720221, hunting account, KNJ token, KNJ token realm).
+    Headless caveat (same as items 46/47): DOM render + console +
+    390px overflow NOT headless-verified — Chromium CONNECT is blocked
+    by the egress proxy (ERR_TUNNEL_CONNECTION_FAILED, confirmed
+    repeatedly); no new check script was written for this item, re-run
+    a headless pass when the browser path works again. The deploy
+    script's own self-verify reported IncompleteRead (transient, same
+    as rounds before); production was verified independently via curl.
+
+## Round 10 — user request 9 Des ~19:17 WIB (Xann: "yg fitur2 penting cok")
+
+49. USD estimates on the Analytics page — round 9 (item 47) added ≈ $X
+    estimates everywhere except Analytics. Same price fetch (CoinGecko id
+    `gno-land`, NEVER Gnosis/GNO) and same formatter helpers
+    (usdHTML/usdText/usdPriceHTML). Analytics now shows ≈ $X next to:
+    total volume + total fees in the strip (own line, same as the home
+    strip), and price / market cap / volume per token in the All-tokens
+    table, plus USD in the table footer. GNOT numbers always stay. The
+    same short note as the home page ("USD estimates use the mainnet
+    GNOT price from CoinGecko (gno-land)… Testnet GNOT itself is worth
+    $0") now shows on Analytics too (analyticsUsdNote, kept in sync by
+    renderUsdNote). If the CoinGecko fetch fails, the price is dropped
+    and every USD figure hides instead of showing a stale number.
+    Volume bars were NOT changed (out of scope; the value column is
+    nowrap and tight at 390px).
+    ✅ LIVE 9 Des ~19:21 WIB, deploy dpl_BdyfRYsNKtKanv9mscAoWJ3WbUq6 —
+    production HTTP 200 (home + ?view=analytics + changelog + app.js +
+    style.css), served markers verified via curl (analyticsUsdNote +
+    claimAllBtn + claimAllStatus in served index.html;
+    claimAllCreatorFees/updateClaimAllBtn/analyticsUsdNote in served
+    app.js, which parses clean in Node). Formatter helpers extracted
+    from the SHIPPED app.js and run in Node against live chain values
+    at ~19:18 WIB (CoinGecko gno-land $0.03752838; Stats 5 tokens,
+    9 trades, volume 644.576068 GNOT, fees 81.445759 GNOT): strip
+    volume → ≈ $24.19, strip fees → ≈ $3.06; XAN MC 521.166 GNOT →
+    ≈ $19.56, XAN volume 425.331069 GNOT → ≈ $15.96; CENDRA MC
+    328.65 GNOT → ≈ $12.33; KNJ volume 149.249999 GNOT → ≈ $5.60;
+    price null → all USD helpers return "" (hidden). Headless caveat
+    (same as items 46–48): DOM render + console + 390px overflow NOT
+    headless-verified — see item 50.
+50. Claim-all creator fees button — in the Creator earnings dashboard
+    (item 41), next to the per-token Claim buttons: a "Claim all"
+    button that claims every token with claimable creator fees > 0 for
+    the connected wallet, sequentially, one Adena confirmation per
+    token through the EXISTING ClaimCreatorFees flow (claimCreatorFeesFor
+    now returns runTx's result: tx on success, null on failure — no
+    realm change, no batch call, no trade-math change). Disabled when
+    no wallet is connected, when tokens haven't loaded, while a run is
+    in progress, or when total claimable is 0 (state synced by
+    updateClaimAllBtn, called from renderEarnings on every refresh).
+    Per-token feedback while running: runTx's own toasts ("Claim
+    creator fees (XAN)… confirm in Adena" / broadcast) plus a status
+    line under the button ("Claiming XAN (1 of 3)…" / "Claimed: XAN,
+    K — continuing…"). If a middle claim fails, the run STOPS and the
+    status line + error toast say which token failed and which already
+    succeeded — nothing is silently skipped.
+    ✅ LIVE 9 Des ~19:21 WIB, deploy dpl_BdyfRYsNKtKanv9mscAoWJ3WbUq6 —
+    same deployment + curl verification as item 49. NOT live-verified
+    end-to-end: no real claim was made (that would spend real
+    creator fees + gas and needs the connected wallet + Adena
+    confirmations — the user's step on his phone). Logic verified by
+    code inspection + Node syntax check of the shipped app.js.
+    Headless caveat: the browser path in this environment is blocked
+    by the egress proxy (ERR_TUNNEL_CONNECTION_FAILED, confirmed in
+    rounds 46–48; a fresh headless attempt in this round could not
+    even resolve the playwright package — see below). DOM render,
+    console errors, and 390px overflow for both new items are
+    therefore NOT headless-verified; re-run a headless pass when the
+    browser path works again. Changelog: Round 8 entry now carries
+    its precise time (~20:20 WIB) and a new Round 10 entry was added
+    (~19:20 WIB).
+
 ## NOT frontend-only — needs a new registry/realm version (do NOT put in the
 ## website build batch; separate protocol work, tokens would need relaunch)
 

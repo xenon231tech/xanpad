@@ -52,6 +52,7 @@ let account = null; // { address, coins, chainId } from Adena
 let tokens = [];    // parsed GetToken/ListTokens rows, keyed by symbol
 let trades = [];    // parsed RecentTrades rows, newest first
 let requests = [];  // parsed ListRequests rows (pending only)
+let requestsLoaded = false; // true once a ListRequests read has succeeded (even when empty)
 let tokensLoaded = false; // true once a chain read has confirmed the list (even when empty)
 let launchStats = null; // { tokens, trades, volume, fees }
 let holdings = {}; // symbol -> GRC20 base units (or null when a balance read failed)
@@ -186,6 +187,82 @@ function fmtInt(n) { return Number(n || 0).toLocaleString('en-US'); }
 /* priceMicro is ugnot per whole token, scaled by 1e6. */
 function fmtPrice(pm) {
   return (Number(pm) / 1e6).toFixed(4) + ' ugnot';
+}
+
+/* ---------- USD estimates (item 47) ----------
+ * The GNOT shown everywhere on this site is Onyx TESTNET play money
+ * (worth $0). The USD figures are estimates only: they multiply the
+ * GNOT amount by the MAINNET GNOT price from CoinGecko (id `gno-land`
+ * — NOT `gno`, which is Gnosis, a completely different token ~2000x
+ * more expensive; mixing them up would inflate every estimate ~2000x).
+ * Price is fetched once at load and every 5 minutes — never every
+ * 30s, to stay far under CoinGecko's free rate limit. On ANY fetch
+ * failure the price is dropped (null) and every USD figure hides: a
+ * stale or wrong dollar number is worse than none. */
+const COINGECKO_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=gno-land&vs_currencies=usd';
+const USD_REFRESH_MS = 5 * 60 * 1000;
+let gnotUsd = null; // USD per 1 mainnet GNOT (CoinGecko gno-land); null = unknown, hide USD
+async function refreshGnotUsd() {
+  try {
+    const res = await fetch(COINGECKO_URL);
+    if (!res.ok) throw new Error('CoinGecko HTTP ' + res.status);
+    const json = await res.json();
+    const p = json && json['gno-land'] && json['gno-land'].usd;
+    if (!Number.isFinite(p) || p <= 0) throw new Error('bad CoinGecko price');
+    gnotUsd = p;
+  } catch (e) {
+    console.warn('CoinGecko price unavailable — hiding USD estimates:', e);
+    gnotUsd = null;
+  }
+  renderUsdNote();
+  renderAll();
+  if (currentDetailSymbol) openDetail(currentDetailSymbol, true);
+}
+function fmtUsdValue(usd) {
+  const v = Number(usd);
+  if (!Number.isFinite(v)) return '';
+  if (v >= 100) return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (v >= 1) return '$' + v.toFixed(2);
+  if (v >= 0.01) return '$' + v.toFixed(4);
+  // Dust (e.g. one token's price): up to 10 decimals, trailing zeros trimmed.
+  return '$' + v.toFixed(10).replace(/0+$/, '').replace(/\.$/, '');
+}
+/* USD value of an amount in ugnot, or null when the price is unknown. */
+function usdForUgnot(ugnot) {
+  if (gnotUsd == null) return null;
+  return (Number(ugnot) / 1e6) * gnotUsd;
+}
+/* HTML snippet for an amount in ugnot ('' when the price is unknown).
+ * br=true puts it on its own line — use it inside inline contexts
+ * (a <br> inside an inline element is safe; a block <span> is not). */
+function usdHTML(ugnot, br) {
+  const usd = usdForUgnot(ugnot);
+  if (usd == null) return '';
+  return (br ? '<br>' : '') + `<span class="usd-est">≈ ${fmtUsdValue(usd)}</span>`;
+}
+/* Plain-text form for string-built lines ('' when unknown). */
+function usdText(ugnot) {
+  const usd = usdForUgnot(ugnot);
+  if (usd == null) return '';
+  return ` (≈ ${fmtUsdValue(usd)})`;
+}
+/* USD value of a token price (priceMicro is ugnot per token, scaled 1e6). */
+function usdPriceHTML(priceMicro, br) {
+  if (gnotUsd == null) return '';
+  return (br ? '<br>' : '') + `<span class="usd-est">≈ ${fmtUsdValue((Number(priceMicro) / 1e6 / 1e6) * gnotUsd)}</span>`;
+}
+/* The disclaimer line under the hero stats strip — always visible,
+ * and it says plainly that testnet GNOT is worth $0. Item 49: the
+ * same line also shows on the Analytics page (analyticsUsdNote),
+ * kept in sync from this one place. */
+function renderUsdNote() {
+  const text = gnotUsd == null
+    ? 'USD estimates are unavailable right now (the CoinGecko price could not be loaded). Testnet GNOT itself is worth $0.'
+    : `USD estimates use the <strong>mainnet</strong> GNOT price from CoinGecko (gno-land): 1 GNOT ≈ ${fmtUsdValue(gnotUsd)}. Testnet GNOT itself is worth $0.`;
+  const el = $('usdNote');
+  if (el) el.innerHTML = text;
+  const ael = $('analyticsUsdNote');
+  if (ael) ael.innerHTML = text;
 }
 /* Whole-token amounts from GRC20 base units (6 decimals). */
 function fmtWhole(base) {
@@ -468,7 +545,11 @@ async function refreshAll() {
       requests = rawReqs.trim()
         ? rawReqs.split('\n').map((l) => parseRequest(l.trim())).filter(Boolean)
         : [];
-    } catch (_) { requests = []; }
+      requestsLoaded = true;
+    } catch (_) {
+      // Keep the last good list: a flaky RPC must not flash a false
+      // "No pending launches" while a request is actually deploying.
+    }
     if (currentHeight == null) {
       // No abci_info read yet: newest known block is the honest floor.
       currentHeight = Math.max(0, ...tokens.map((t) => t.createdHeight), ...trades.map((t) => t.height));
@@ -497,6 +578,7 @@ function renderAll() {
   renderTotd();
   renderRecent();
   renderGrid();
+  renderPendingLaunches(); // item 46: public pending-launches section
   renderJustLaunched();
   renderTraders();
   renderHotNow();
@@ -523,8 +605,8 @@ function renderAll() {
 function renderHeroStats() {
   $('statTokens').textContent = launchStats ? fmtInt(launchStats.tokens) : '—';
   $('statTrades').textContent = launchStats ? fmtInt(launchStats.trades) : '—';
-  $('statVolume').textContent = launchStats ? ugnotToGnot(launchStats.volume) + ' GNOT' : '—';
-  $('statFees').textContent = launchStats ? ugnotToGnot(launchStats.fees) + ' GNOT' : '—';
+  $('statVolume').innerHTML = launchStats ? ugnotToGnot(launchStats.volume) + ' GNOT' + usdHTML(launchStats.volume, true) : '—';
+  $('statFees').innerHTML = launchStats ? ugnotToGnot(launchStats.fees) + ' GNOT' + usdHTML(launchStats.fees, true) : '—';
 }
 
 /* ---------- My Holdings ----------
@@ -588,7 +670,7 @@ function renderHoldings() {
     row.setAttribute('aria-label', tok.name);
     row.innerHTML = `${tileHTML(tok)}
       <div><div class="holding-name">${esc(tok.name)}</div><div class="holding-sym">${esc(tok.symbol)}</div></div>
-      <div class="holding-balance"><strong>${fmtWhole(base)} ${esc(tok.symbol)}</strong><span>≈ ${fmtAmount(Math.round(valueUgnot))}</span></div>`;
+      <div class="holding-balance"><strong>${fmtWhole(base)} ${esc(tok.symbol)}</strong><span>≈ ${fmtAmount(Math.round(valueUgnot))}</span>${usdHTML(Math.round(valueUgnot), true)}</div>`;
     row.addEventListener('click', () => openDetail(tok.symbol));
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(tok.symbol); } });
     listEl.appendChild(row);
@@ -696,8 +778,8 @@ function tokenCardHTML(tok, rank) {
     </div>
     <div class="card-title">${esc(tok.name)}</div>
     <div class="card-owned"><span class="mini-avatar">${esc(creatorInitial)}</span>Owned By <button type="button" class="link-btn addr-btn card-creator-btn" data-creator="${esc(tok.creator)}"><code>${shortAddr(tok.creator)}</code></button>${isProlificCreator(tok.creator) ? '<span class="prolific-badge">PROLIFIC CREATOR</span>' : ''}</div>
-    <div class="card-bid">Current Bid<strong>${fmtPrice(tok.priceMicro)}</strong></div>
-    <div class="card-meta"><span>MC <strong>${ugnotToGnot(tok.marketCapUgnot)} GNOT</strong></span><span>Trades <strong>${fmtInt(tok.trades)}</strong></span><span>Traders <strong>${fmtInt(tok.traders)}</strong></span><span>${fmtChange(pct)}</span></div>
+    <div class="card-bid">Current Bid<strong>${fmtPrice(tok.priceMicro)}</strong>${usdPriceHTML(tok.priceMicro)}</div>
+    <div class="card-meta"><span>MC <strong>${ugnotToGnot(tok.marketCapUgnot)} GNOT</strong>${usdHTML(tok.marketCapUgnot, true)}</span><span>Trades <strong>${fmtInt(tok.trades)}</strong></span><span>Traders <strong>${fmtInt(tok.traders)}</strong></span><span>${fmtChange(pct)}</span></div>
     ${mcProgressHTML(tok)}
     <div class="card-safety">Fixed supply • No mint • No owner controls</div>
     <div class="card-spark">${sparklineSVG(tok.history, 260, 36)}</div>
@@ -834,7 +916,7 @@ function renderTotd() {
   $('totdTile').innerHTML = tileHTML(top.tok);
   $('totdName').textContent = `${top.tok.name} (${top.tok.symbol})`;
   $('totdMeta').innerHTML =
-    `${fmtPrice(top.tok.priceMicro)} · ${fmtChange(top.pct)} · MC ${ugnotToGnot(top.tok.marketCapUgnot)} GNOT`;
+    `${fmtPrice(top.tok.priceMicro)} ${usdPriceHTML(top.tok.priceMicro)} · ${fmtChange(top.pct)} · MC ${ugnotToGnot(top.tok.marketCapUgnot)} GNOT ${usdHTML(top.tok.marketCapUgnot)}`;
   $('totdBtn').onclick = () => openDetail(top.tok.symbol);
 }
 
@@ -883,7 +965,7 @@ function renderJustLaunched() {
     row.innerHTML = `${tileHTML(tok)}
       <span class="feed-row-main"><span class="feed-row-name">${esc(tok.name)} <span class="feed-row-sym">${esc(tok.symbol)}</span></span>
       <span class="feed-row-sub">Launched ${estAgeText(tok.createdHeight)} · block ${fmtInt(tok.createdHeight)}</span></span>
-      <span class="feed-row-stats"><strong>${ugnotToGnot(tok.marketCapUgnot)} GNOT</strong><span>MC · ${fmtPrice(tok.priceMicro)}</span></span>`;
+      <span class="feed-row-stats"><strong>${ugnotToGnot(tok.marketCapUgnot)} GNOT</strong><span>MC · ${fmtPrice(tok.priceMicro)} ${usdHTML(tok.marketCapUgnot)}</span></span>`;
     row.addEventListener('click', () => openDetail(tok.symbol));
     listEl.appendChild(row);
   });
@@ -925,7 +1007,7 @@ function renderTraders() {
     row.innerHTML = `<span class="leader-rank">#${i + 1}</span>
       <span class="leader-main"><span class="leader-addr"><code>${shortAddr(entry.trader)}</code></span>
       <span class="leader-sub">${fmtInt(entry.count)} trade${entry.count === 1 ? '' : 's'} · best: ${esc(bestSym)}</span></span>
-      <span class="leader-stat"><strong>${ugnotToGnot(entry.volume)} GNOT</strong><span>volume</span></span>`;
+      <span class="leader-stat"><strong>${ugnotToGnot(entry.volume)} GNOT</strong><span>volume</span>${usdHTML(entry.volume, true)}</span>`;
     row.addEventListener('click', () => openTrader(entry.trader));
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTrader(entry.trader); } });
     listEl.appendChild(row);
@@ -965,7 +1047,7 @@ function renderCreators() {
     row.innerHTML = `<span class="leader-rank">#${i + 1}</span>
       <span class="leader-main"><span class="leader-addr"><code>${shortAddr(entry.creator)}</code></span>
       <span class="leader-sub">${entry.symbols.length} token${entry.symbols.length === 1 ? '' : 's'}: ${esc(entry.symbols.join(', '))}</span></span>
-      <span class="leader-stat"><strong>${ugnotToGnot(entry.volume)} GNOT</strong><span>total volume</span></span>`;
+      <span class="leader-stat"><strong>${ugnotToGnot(entry.volume)} GNOT</strong><span>total volume</span>${usdHTML(entry.volume, true)}</span>`;
     row.addEventListener('click', () => openCreator(entry.creator));
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCreator(entry.creator); } });
     listEl.appendChild(row);
@@ -1046,6 +1128,52 @@ function renderWhaleWatch() {
   el.innerHTML = `<p class="whale-label">Largest trade</p>
     <p class="whale-text"><button type="button" class="link-btn addr-btn whale-trader"><code>${shortAddr(biggest.trader)}</code></button> ${biggest.side === 'buy' ? 'bought' : 'sold'} <strong>${ugnotToGnot(biggest.gnotAmount)} GNOT</strong> of ${esc(biggest.symbol)} at block ${fmtInt(biggest.height)}</p>`;
   el.querySelector('.whale-trader').addEventListener('click', () => openTrader(biggest.trader));
+}
+
+/* ---------- Pending Launches (item 46) ----------
+ * Public, for every visitor — not filtered by wallet like My Launches.
+ * Shows every ListRequests row with status "pending": the request is
+ * on-chain, the token and pool are not deployed yet. Deliberately NO
+ * price, market cap, or Buy/Sell here — the pool does not exist until
+ * deployment, so any number would be invented. Cards are not
+ * clickable: there is no token page to open yet. On every 30s
+ * refreshAll, a fulfilled request leaves ListRequests and its token
+ * appears in the Live Launches grid instead — the card moves on its
+ * own, no manual refresh needed. */
+function renderPendingLaunches() {
+  const grid = $('pendingGrid');
+  const countEl = $('pendingCount');
+  if (!requestsLoaded) {
+    countEl.textContent = '';
+    grid.innerHTML = '<p class="empty-state">Couldn’t load pending launches from the chain yet — retrying automatically.</p>';
+    return;
+  }
+  const pending = requests.filter((r) => r.status === 'pending');
+  countEl.textContent = pending.length
+    ? `${pending.length} pending · deploying automatically`
+    : '';
+  if (!pending.length) {
+    grid.innerHTML = '<p class="empty-state">No pending launches — every launch request so far has been deployed. File a request above and it will show up here while it deploys.</p>';
+    return;
+  }
+  grid.innerHTML = '';
+  pending.forEach((req) => {
+    const card = document.createElement('article');
+    card.className = 'pending-card';
+    card.setAttribute('aria-label', req.name + ' — pending launch');
+    card.innerHTML = `
+      <div class="pending-card-top">
+        ${tileHTML(req)}
+        <div class="pending-card-head">
+          <div class="pending-card-name">${esc(req.name)} <span class="request-sym">${esc(req.symbol)}</span></div>
+          <span class="pending-badge">PENDING</span>
+        </div>
+      </div>
+      <p class="card-desc">${esc(req.description || 'No description.')}</p>
+      <p class="request-meta">Filed by ${shortAddr(req.creator)} · block ${fmtInt(req.height)} · ${estAgeText(req.height)}</p>
+      <p class="pending-status">Deploying — waiting for chain approval</p>`;
+    grid.appendChild(card);
+  });
 }
 
 /* ---------- pending launch requests ---------- */
@@ -1133,7 +1261,7 @@ function renderMyLaunches() {
       <div class="request-main">
         <div class="request-name">${esc(tok.name)} <span class="request-sym">${esc(tok.symbol)}</span></div>
         <p class="request-desc">${esc(tok.description || 'No description.')}</p>
-        <p class="request-meta">Live since block ${fmtInt(tok.createdHeight)} · ${estAgeText(tok.createdHeight)} · ${fmtInt(tok.trades)} trade${tok.trades === 1 ? '' : 's'} · ${ugnotToGnot(tok.volumeGnot)} GNOT volume</p>
+        <p class="request-meta">Live since block ${fmtInt(tok.createdHeight)} · ${estAgeText(tok.createdHeight)} · ${fmtInt(tok.trades)} trade${tok.trades === 1 ? '' : 's'} · ${ugnotToGnot(tok.volumeGnot)} GNOT volume${usdText(tok.volumeGnot)}</p>
       </div>
       <button type="button" class="btn btn-ghost btn-sm" data-open="${esc(tok.symbol)}">Open token</button>`;
     row.querySelector('[data-open]').addEventListener('click', () => openDetail(tok.symbol));
@@ -1147,6 +1275,7 @@ function renderMyLaunches() {
  * Only tokens this wallet created. Claim reuses the exact
  * ClaimCreatorFees flow as the token modal. */
 function renderEarnings() {
+  updateClaimAllBtn(); // item 50: button state follows wallet + claimable total
   const noteEl = $('earningsNote');
   const listEl = $('earningsList');
   if (!account) {
@@ -1166,7 +1295,7 @@ function renderEarnings() {
     return;
   }
   const total = mine.reduce((s, t) => s + (Number.isFinite(t.creatorFees) ? t.creatorFees : 0), 0);
-  noteEl.innerHTML = `Total claimable across your ${mine.length} token${mine.length === 1 ? '' : 's'}: <strong>${fmtAmount(total)}</strong> (0.5% of every trade — claimed on-chain, any time).`;
+  noteEl.innerHTML = `Total claimable across your ${mine.length} token${mine.length === 1 ? '' : 's'}: <strong>${fmtAmount(total)}</strong>${usdHTML(total, true)} (0.5% of every trade — claimed on-chain, any time).`;
   listEl.innerHTML = '';
   mine.forEach((tok) => {
     const fees = Number.isFinite(tok.creatorFees) ? tok.creatorFees : 0;
@@ -1175,7 +1304,7 @@ function renderEarnings() {
     row.innerHTML = `${tileHTML(tok)}
       <span class="leader-main"><span class="leader-addr">${esc(tok.name)} <span class="feed-row-sym">${esc(tok.symbol)}</span></span>
       <span class="leader-sub">${fmtInt(tok.trades)} trade${tok.trades === 1 ? '' : 's'} · ${ugnotToGnot(tok.volumeGnot)} GNOT volume</span></span>
-      <span class="leader-stat"><strong>${fmtAmount(fees)}</strong><span>claimable</span></span>
+      <span class="leader-stat"><strong>${fmtAmount(fees)}</strong><span>claimable</span>${usdHTML(fees, true)}</span>
       <button type="button" class="btn btn-ghost btn-sm" data-claim="${esc(tok.symbol)}"${fees > 0 ? '' : ' disabled'}>Claim</button>`;
     row.querySelector('[data-claim]').addEventListener('click', () => claimCreatorFeesFor(tok.symbol));
     listEl.appendChild(row);
@@ -1183,8 +1312,64 @@ function renderEarnings() {
 }
 async function claimCreatorFeesFor(symbol) {
   const tok = findToken(symbol);
-  if (!tok) return;
-  await runTx('Claim creator fees (' + symbol + ')', () => [tok.poolPath, 'ClaimCreatorFees', [], 0, GAS_STD]);
+  if (!tok) return null;
+  return runTx('Claim creator fees (' + symbol + ')', () => [tok.poolPath, 'ClaimCreatorFees', [], 0, GAS_STD]);
+}
+
+/* ---------- Claim all creator fees (item 50) ----------
+ * One Adena confirmation per token, in order, through the exact
+ * per-token ClaimCreatorFees flow above — no realm change and no
+ * batch call (the pool has no multi-claim entry). runTx returns
+ * the tx on success and null on failure, so a failure stops the
+ * run immediately: the status line says which token failed and
+ * which already succeeded, and nothing is silently skipped. */
+let claimAllRunning = false;
+let claimAllProgress = '';
+function updateClaimAllBtn() {
+  const btn = $('claimAllBtn');
+  if (!btn) return;
+  if (claimAllRunning) {
+    btn.disabled = true;
+    btn.textContent = claimAllProgress || 'Claiming…';
+    return;
+  }
+  btn.textContent = 'Claim all';
+  if (!account || !tokensLoaded) { btn.disabled = true; return; }
+  const mine = tokens.filter((t) => t.creator === account.address);
+  const total = mine.reduce((s, t) => s + (Number.isFinite(t.creatorFees) ? t.creatorFees : 0), 0);
+  btn.disabled = total <= 0;
+}
+async function claimAllCreatorFees() {
+  if (!account) { showToast('Connect Adena first (top right).', true); return; }
+  if (claimAllRunning) return;
+  const claimable = tokens.filter((t) => t.creator === account.address && Number.isFinite(t.creatorFees) && t.creatorFees > 0);
+  if (!claimable.length) { showToast('Nothing to claim — no creator fees accrued yet.', true); return; }
+  claimAllRunning = true;
+  const statusEl = $('claimAllStatus');
+  const done = [];
+  for (let i = 0; i < claimable.length; i++) {
+    const tok = claimable[i];
+    claimAllProgress = `Claiming ${i + 1}/${claimable.length}…`;
+    updateClaimAllBtn();
+    if (statusEl) statusEl.textContent = `Claiming ${tok.symbol} (${i + 1} of ${claimable.length}) — confirm in Adena.`;
+    const tx = await claimCreatorFeesFor(tok.symbol);
+    if (!tx) {
+      claimAllRunning = false;
+      claimAllProgress = '';
+      updateClaimAllBtn();
+      const already = done.length ? ` Already claimed: ${done.join(', ')}.` : ' Nothing was claimed yet.';
+      if (statusEl) statusEl.textContent = `Stopped: ${tok.symbol} failed.${already} Try again, or claim ${tok.symbol} on its own.`;
+      showToast(`Claim all stopped — ${tok.symbol} failed.${done.length ? ' Already claimed: ' + done.join(', ') + '.' : ''}`, true);
+      return;
+    }
+    done.push(tok.symbol);
+    if (statusEl) statusEl.textContent = `Claimed: ${done.join(', ')}${i + 1 < claimable.length ? ' — continuing…' : '.'}`;
+  }
+  claimAllRunning = false;
+  claimAllProgress = '';
+  updateClaimAllBtn();
+  if (statusEl) statusEl.textContent = `Claimed creator fees for ${done.join(', ')}.`;
+  showToast('Claimed creator fees for: ' + done.join(', '));
 }
 
 /* ---------- Hot Now (item 32) ----------
@@ -1223,7 +1408,7 @@ function renderHotNow() {
     row.innerHTML = `<span class="leader-rank">#${i + 1}</span>
       <span class="leader-main"><span class="leader-addr">${tok ? esc(tok.name) : esc(entry.symbol)} <span class="feed-row-sym">${esc(entry.symbol)}</span></span>
       <span class="leader-sub">${fmtInt(entry.count)} trade${entry.count === 1 ? '' : 's'} in the last 100 trades</span></span>
-      <span class="leader-stat"><strong>${ugnotToGnot(entry.volume)} GNOT</strong><span>volume</span></span>`;
+      <span class="leader-stat"><strong>${ugnotToGnot(entry.volume)} GNOT</strong><span>volume</span>${usdHTML(entry.volume, true)}</span>`;
     row.addEventListener('click', () => openDetail(entry.symbol));
     row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(entry.symbol); } });
     listEl.appendChild(row);
@@ -1294,7 +1479,7 @@ function renderActivity() {
       <td><button type="button" class="link-btn addr-btn" data-trader="${esc(tr.trader)}"><code>${shortAddr(tr.trader)}</code></button></td>
       <td><strong>${tok ? esc(tok.name) : esc(tr.symbol)}</strong> <span style="color:var(--faint)">${esc(tr.symbol)}</span></td>
       <td><span class="trade-side ${sideCls}">${tr.side === 'buy' ? 'Buy' : 'Sell'}</span></td>
-      <td>${ugnotToGnot(tr.gnotAmount)} GNOT</td>
+      <td>${ugnotToGnot(tr.gnotAmount)} GNOT ${usdHTML(tr.gnotAmount)}</td>
       <td>${fmtInt(tr.tokenAmount)}</td>
       <td>${fmtPrice(tr.priceMicro)}</td>
       <td>${fmtInt(tr.height)}</td>`;
@@ -1335,12 +1520,12 @@ async function openDetail(symbol, keepOpen) {
   $('detailDescription').textContent = tok.description || 'No description.';
   $('detailCreator').textContent = shortAddr(tok.creator);
   $('detailCreator').title = tok.creator || '';
-  $('detailPrice').textContent = fmtPrice(tok.priceMicro);
-  $('detailMcap').textContent = ugnotToGnot(tok.marketCapUgnot) + ' GNOT';
-  $('detailPool').textContent = ugnotToGnot(tok.poolGnot) + ' GNOT';
+  $('detailPrice').innerHTML = fmtPrice(tok.priceMicro) + usdPriceHTML(tok.priceMicro, true);
+  $('detailMcap').innerHTML = ugnotToGnot(tok.marketCapUgnot) + ' GNOT' + usdHTML(tok.marketCapUgnot, true);
+  $('detailPool').innerHTML = ugnotToGnot(tok.poolGnot) + ' GNOT' + usdHTML(tok.poolGnot, true);
   $('detailTraders').textContent = fmtInt(tok.traders);
   $('detailTrades').textContent = fmtInt(tok.trades);
-  $('detailVolume').textContent = ugnotToGnot(tok.volumeGnot) + ' GNOT';
+  $('detailVolume').innerHTML = ugnotToGnot(tok.volumeGnot) + ' GNOT' + usdHTML(tok.volumeGnot, true);
   const pct = changePct(tok);
   $('detailChange').innerHTML = pct == null ? '' : '(' + fmtChange(pct) + ' since launch)';
   $('detailChart').innerHTML = sparklineSVG(tok.history, 620, 120, '#73e0a9') ||
@@ -1475,7 +1660,7 @@ function renderCreatorPage(address) {
     row.innerHTML = `${tileHTML(tok)}
       <span class="feed-row-main"><span class="feed-row-name">${esc(tok.name)} <span class="feed-row-sym">${esc(tok.symbol)}</span></span>
       <span class="feed-row-sub">Launched ${estAgeText(tok.createdHeight)} · block ${fmtInt(tok.createdHeight)}</span></span>
-      <span class="feed-row-stats"><strong>${ugnotToGnot(tok.marketCapUgnot)} GNOT</strong><span>MC · ${fmtPrice(tok.priceMicro)}</span></span>`;
+      <span class="feed-row-stats"><strong>${ugnotToGnot(tok.marketCapUgnot)} GNOT</strong><span>MC · ${fmtPrice(tok.priceMicro)} ${usdHTML(tok.marketCapUgnot)}</span></span>`;
     row.addEventListener('click', () => openDetail(tok.symbol));
     listEl.appendChild(row);
   });
@@ -2730,7 +2915,7 @@ async function updateBuyQuote() {
   if (ugnot < 1000) { $('buyQuote').textContent = 'Minimum buy is 0.001 GNOT.'; return; }
   try {
     const [out, fee] = intsIn(await qeval(`${tok.poolPath}.QuoteBuy(${ugnot})`));
-    $('buyQuote').innerHTML = `You get <strong>${fmtInt(out)} ${esc(tok.symbol)}</strong> · fee ${fmtAmount(fee)} (1%)${slipSuffix()}.`;
+    $('buyQuote').innerHTML = `You get <strong>${fmtInt(out)} ${esc(tok.symbol)}</strong>${usdHTML((out * tok.priceMicro) / 1e6)} · fee ${fmtAmount(fee)} (1%)${slipSuffix()}.`;
   } catch (_) {
     $('buyQuote').textContent = 'Quote unavailable — check the chain and retry.';
   }
@@ -2750,7 +2935,7 @@ async function updateSellQuote() {
       // than 1 ugnot on-chain, so say that instead of a bare "0 GNOT".
       $('sellQuote').innerHTML = `You get <strong>0 GNOT</strong> — ${fmtInt(n)} ${esc(tok.symbol)} is worth less than 1 ugnot. Try a larger amount.`;
     } else {
-      $('sellQuote').innerHTML = `You get <strong>${fmtAmount(net)}</strong> · fee ${fmtAmount(fee)} (1%)${slipSuffix()}.`;
+      $('sellQuote').innerHTML = `You get <strong>${fmtAmount(net)}</strong>${usdHTML(net)} · fee ${fmtAmount(fee)} (1%)${slipSuffix()}.`;
     }
   } catch (_) {
     $('sellQuote').textContent = 'Quote unavailable — check the chain and retry.';
@@ -3117,10 +3302,11 @@ async function launchToken(e) {
   }
 }
 
-/* ---------- Explorer (item 39) ----------
- * Xanpad's own block/token explorer. Gno.land testnet has no
- * Etherscan-style explorer — the official view of a realm is its
- * gnoweb page, so every token links out to one. All data is live:
+/* ---------- Explorer (item 39; Gnoscan links item 48) ----------
+ * Xanpad's own block/token explorer. Gnoscan (gnoscan.io) is the
+ * Etherscan-style explorer for Gno.land, so every tx, block,
+ * address, token and realm links out to it — gnoweb links are kept
+ * alongside because gnoweb shows realm source. All data is live:
  * qeval for registry/token reads, bank/balances for addresses, and
  * the Tendermint RPC (/status, /block, /blockchain, /tx) for chain
  * data. No index, no cache, no invented rows: a hash, height or
@@ -3145,6 +3331,34 @@ let explorerChainSeq = 0;
 
 function gnowebURL(pkgPath) {
   return GNOWEB_BASE + '/' + String(pkgPath || '').replace(/^gno\.land\//, '');
+}
+
+/* ---------- Gnoscan links (item 48) ----------
+ * gnoscan.io is the Gno.land explorer by Onbloc. URL patterns
+ * verified 9 Dec 2026 (Onyx testnet chainId is onyx-1):
+ *  tx:      /transactions/details?chainId=onyx-1&txhash=<hex WITHOUT 0x>
+ *  block:   /block/<height>?chainId=onyx-1
+ *  account: /account/<g1...>?chainId=onyx-1
+ *  token:   /tokens/<full realm path>?chainId=onyx-1
+ *  realm:   /realms/details?path=<realm path, URL-encoded>&chainId=onyx-1
+ * Gnoscan shows chain data (txs, balances, token pages); gnoweb
+ * shows realm source. Both links are kept side by side. */
+const GNOSCAN_BASE = 'https://gnoscan.io';
+function gnoscanTxURL(hex0x) {
+  const hex = String(hex0x || '').replace(/^0x/, '').toLowerCase();
+  return GNOSCAN_BASE + '/transactions/details?chainId=' + CHAIN_ID + '&txhash=' + hex;
+}
+function gnoscanBlockURL(height) {
+  return GNOSCAN_BASE + '/block/' + Number(height) + '?chainId=' + CHAIN_ID;
+}
+function gnoscanAccountURL(addr) {
+  return GNOSCAN_BASE + '/account/' + String(addr || '') + '?chainId=' + CHAIN_ID;
+}
+function gnoscanTokenURL(pkgPath) {
+  return GNOSCAN_BASE + '/tokens/' + String(pkgPath || '') + '?chainId=' + CHAIN_ID;
+}
+function gnoscanRealmURL(pkgPath) {
+  return GNOSCAN_BASE + '/realms/details?path=' + encodeURIComponent(String(pkgPath || '')) + '&chainId=' + CHAIN_ID;
 }
 
 /* Tendermint RPC JSON with retries — the public RPC drops connections
@@ -3273,7 +3487,10 @@ async function lookupToken(symbol) {
       '</dl>' +
       '<p class="explorer-links">' +
         '<a href="' + esc(gnowebURL(tok.tokenPath)) + '" target="_blank" rel="noopener">Token realm on gnoweb ↗</a> · ' +
-        '<a href="' + esc(gnowebURL(tok.poolPath)) + '" target="_blank" rel="noopener">Pool realm on gnoweb ↗</a>' +
+        '<a href="' + esc(gnowebURL(tok.poolPath)) + '" target="_blank" rel="noopener">Pool realm on gnoweb ↗</a> · ' +
+        '<a href="' + esc(gnoscanTokenURL(tok.tokenPath)) + '" target="_blank" rel="noopener">Token on Gnoscan ↗</a> · ' +
+        '<a href="' + esc(gnoscanRealmURL(tok.tokenPath)) + '" target="_blank" rel="noopener">Token realm on Gnoscan ↗</a> · ' +
+        '<a href="' + esc(gnoscanRealmURL(tok.poolPath)) + '" target="_blank" rel="noopener">Pool realm on Gnoscan ↗</a>' +
       '</p>' +
       '<div class="explorer-actions">' +
         '<button type="button" class="btn btn-primary btn-sm" data-explorer-open="' + esc(tok.symbol) + '">Open token</button>' +
@@ -3323,7 +3540,10 @@ async function lookupAddress(addr) {
       '</dl>' +
       '<h4>Tokens created</h4>' + createdHTML +
       '<h4>Trades</h4>' + tradesHTML +
-      '<p class="explorer-note">Gno.land has no address pages on gnoweb, so there is no “view address on gnoweb” link — balances and history above come straight from the chain.</p>' +
+      '<p class="explorer-links">' +
+        '<a href="' + esc(gnoscanAccountURL(addr)) + '" target="_blank" rel="noopener">View address on Gnoscan ↗</a>' +
+      '</p>' +
+      '<p class="explorer-note">Gnoscan has an account page for this address (linked above); gnoweb has no address pages — balances and history above come straight from the chain.</p>' +
     '</div>';
   wireExplorerResult(el);
 }
@@ -3380,6 +3600,9 @@ async function lookupTx(norm) {
         (log ? '<div><dt>Log</dt><dd>' + esc(log.length > 200 ? log.slice(0, 197) + '…' : log) + '</dd></div>' : '') +
         (dataText ? '<div><dt>Result</dt><dd><code>' + esc(dataText) + '</code></dd></div>' : '') +
       '</dl>' +
+      '<p class="explorer-links">' +
+        '<a href="' + esc(gnoscanTxURL(norm.hex)) + '" target="_blank" rel="noopener">View on Gnoscan ↗</a>' +
+      '</p>' +
       '<h4>Events (' + events.length + ')</h4><ul class="explorer-events">' + eventHTML + '</ul>' +
     '</div>';
   wireExplorerResult(el);
@@ -3411,7 +3634,7 @@ async function lookupBlock(height) {
   const txHTML = txs.length ? shown.map((_, i) => {
     const hex = hashes[i];
     return hex
-      ? '<li><button type="button" class="link-btn explorer-hash" data-explorer-tx="' + hex + '">' + esc(hex.slice(0, 18)) + '…' + esc(hex.slice(-6)) + '</button></li>'
+      ? '<li><button type="button" class="link-btn explorer-hash" data-explorer-tx="' + hex + '">' + esc(hex.slice(0, 18)) + '…' + esc(hex.slice(-6)) + '</button> <a href="' + esc(gnoscanTxURL(hex)) + '" target="_blank" rel="noopener">Gnoscan ↗</a></li>'
       : '<li><span class="muted">Tx ' + (i + 1) + ' — hash unavailable in this browser.</span></li>';
   }).join('') + (txs.length > shown.length ? '<li>… and ' + (txs.length - shown.length) + ' more transaction(s).</li>' : '')
     : '<li>No transactions in this block.</li>';
@@ -3427,6 +3650,9 @@ async function lookupBlock(height) {
         '<div><dt>Transactions</dt><dd>' + fmtInt(Number(header.num_txs)) + '</dd></div>' +
         '<div><dt>Chain</dt><dd>' + esc(String(header.chain_id || CHAIN_ID)) + '</dd></div>' +
       '</dl>' +
+      '<p class="explorer-links">' +
+        '<a href="' + esc(gnoscanBlockURL(h)) + '" target="_blank" rel="noopener">View block on Gnoscan ↗</a>' +
+      '</p>' +
       '<h4>Transactions</h4><ul class="explorer-events">' + txHTML + '</ul>' +
       '<div class="explorer-actions">' + prevBtn + nextBtn + '</div>' +
     '</div>';
@@ -3493,19 +3719,29 @@ async function renderExplorerChain() {
     // /blockchain already returns metas newest-first — do NOT reverse.
     metas.forEach((m) => {
       const hdr = m.header || {};
-      const row = document.createElement('button');
-      row.type = 'button';
+      /* A div (not a button) so the row can hold a real Gnoscan link —
+       * an <a> inside a <button> is invalid HTML. Keyboard behaviour
+       * of the old button is kept via role + Enter/Space. */
+      const row = document.createElement('div');
       row.className = 'explorer-block-row';
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
       row.innerHTML =
         '<span class="explorer-block-height">#' + fmtInt(Number(hdr.height)) + '</span>' +
         '<span class="explorer-block-meta">' + esc(new Date(hdr.time).toUTCString()) + '</span>' +
         '<span class="explorer-block-meta">' + fmtInt(Number(hdr.num_txs)) + ' tx' + (Number(hdr.num_txs) === 1 ? '' : 's') + '</span>' +
-        '<span class="explorer-block-hash">' + esc(String((m.block_id && m.block_id.hash) || '').slice(0, 16)) + '…</span>';
-      row.addEventListener('click', () => {
+        '<span class="explorer-block-hash">' + esc(String((m.block_id && m.block_id.hash) || '').slice(0, 16)) + '…</span>' +
+        '<a href="' + esc(gnoscanBlockURL(hdr.height)) + '" target="_blank" rel="noopener" class="explorer-block-gnoscan">Gnoscan ↗</a>';
+      const openBlock = () => {
         $('explorerInput').value = String(hdr.height);
         lookupBlock(Number(hdr.height));
         document.getElementById('explorerResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      row.addEventListener('click', openBlock);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBlock(); }
       });
+      row.querySelector('.explorer-block-gnoscan').addEventListener('click', (e) => e.stopPropagation());
       listEl.appendChild(row);
     });
   } else if (!listEl.querySelector('.explorer-block-row')) {
@@ -3527,6 +3763,7 @@ function renderExplorerDirectory() {
       '<span class="explorer-dir-links">' +
         '<a href="' + esc(gnowebURL(tok.tokenPath)) + '" target="_blank" rel="noopener">Token ↗</a>' +
         '<a href="' + esc(gnowebURL(tok.poolPath)) + '" target="_blank" rel="noopener">Pool ↗</a>' +
+        '<a href="' + esc(gnoscanTokenURL(tok.tokenPath)) + '" target="_blank" rel="noopener">Gnoscan ↗</a>' +
         '<button type="button" class="link-btn" data-explorer-open="' + esc(tok.symbol) + '">Open</button>' +
       '</span>';
     row.querySelector('[data-explorer-open]').addEventListener('click', () => openDetail(tok.symbol));
@@ -3584,8 +3821,11 @@ function renderAnalytics() {
   const s = launchStats;
   $('analyticsTokens').textContent = s ? fmtInt(s.tokens) : (tokensLoaded ? fmtInt(tokens.length) : '—');
   $('analyticsTrades').textContent = s ? fmtInt(s.trades) : '—';
-  $('analyticsVolume').textContent = s ? ugnotToGnot(s.volume) + ' GNOT' : '—';
-  $('analyticsFees').textContent = s ? ugnotToGnot(s.fees) + ' GNOT' : '—';
+  /* Item 49: same USD estimates as the home stats strip (item 47) —
+   * GNOT stays, ≈ $X is only an estimate from the mainnet gno-land
+   * price, and it hides entirely when the price is unknown. */
+  $('analyticsVolume').innerHTML = s ? ugnotToGnot(s.volume) + ' GNOT' + usdHTML(s.volume, true) : '—';
+  $('analyticsFees').innerHTML = s ? ugnotToGnot(s.fees) + ' GNOT' + usdHTML(s.fees, true) : '—';
   // Volume bars.
   const barsEl = $('analyticsVolBars');
   if (!tokensLoaded) {
@@ -3621,16 +3861,16 @@ function renderAnalytics() {
     [...tokens].sort((a, b) => (b.volumeGnot || 0) - (a.volumeGnot || 0)).forEach((tok) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `<td><button type="button" class="link-btn" data-open="${esc(tok.symbol)}">${esc(tok.name)} (${esc(tok.symbol)})</button></td>
-        <td>${fmtPrice(tok.priceMicro)}</td>
-        <td>${fmtAmount(tok.marketCapUgnot)}</td>
+        <td>${fmtPrice(tok.priceMicro)} ${usdPriceHTML(tok.priceMicro)}</td>
+        <td>${fmtAmount(tok.marketCapUgnot)}${usdHTML(tok.marketCapUgnot)}</td>
         <td>${fmtInt(tok.trades)}</td>
-        <td>${ugnotToGnot(tok.volumeGnot || 0)} GNOT</td>
+        <td>${ugnotToGnot(tok.volumeGnot || 0)} GNOT${usdHTML(tok.volumeGnot || 0)}</td>
         <td>${fmtInt(tok.traders)}</td>`;
       tr.querySelector('[data-open]').addEventListener('click', () => openDetail(tok.symbol));
       body.appendChild(tr);
     });
     foot.textContent = s
-      ? `${fmtInt(s.tokens)} tokens · ${fmtInt(s.trades)} trades · ${ugnotToGnot(s.volume)} GNOT volume · ${ugnotToGnot(s.fees)} GNOT fees collected.`
+      ? `${fmtInt(s.tokens)} tokens · ${fmtInt(s.trades)} trades · ${ugnotToGnot(s.volume)} GNOT volume${usdText(s.volume)} · ${ugnotToGnot(s.fees)} GNOT fees collected${usdText(s.fees)}.`
       : '';
   }
   // Launches by estimated day.
@@ -3853,6 +4093,7 @@ $('explorerInput').addEventListener('keydown', (e) => {
 });
 document.querySelectorAll('.explorer-chip').forEach((b) => b.addEventListener('click', () => explorerLookup(b.dataset.explore)));
 $('claimPlatformBtn').addEventListener('click', claimPlatformFees);
+$('claimAllBtn').addEventListener('click', claimAllCreatorFees);
 $('launchForm').addEventListener('submit', launchToken);
 $('launchImageFile').addEventListener('change', (e) => handleImageFile(e.target.files[0]));
 $('removeImageBtn').addEventListener('click', clearUploadedImage);
@@ -3885,6 +4126,8 @@ $('rpcLabel').textContent = 'RPC: ' + RPC;
 refreshAll();
 restoreWallet(); // fire-and-forget: restores the Adena session without blocking the chain load
 setInterval(refreshAll, 30000);
+refreshGnotUsd(); // item 47: CoinGecko mainnet GNOT price for USD estimates
+setInterval(refreshGnotUsd, USD_REFRESH_MS); // every 5 min, never every 30s (rate limit)
 
 // Deep link: ?token=<symbol> opens the token detail once loaded.
 const bootToken = (params.get('token') || '').toUpperCase();

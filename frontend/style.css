@@ -386,6 +386,42 @@ select option { background: var(--card-3); color: var(--text); }
 .request-desc { margin: 4px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .request-meta { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-top: 4px; }
 
+/* ---------- Pending Launches (item 46) ----------
+ * Public pending-request cards above the Live Launches grid. Same
+ * Caramel card language as live tokens, but visibly unfinished: a
+ * dashed amber border + PENDING badge, no price, no trade buttons —
+ * the pool does not exist until the token deploys. */
+.pending-launches { margin: 48px 0 0; }
+.pending-launches .section-title { margin-bottom: 4px; }
+.pending-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+.pending-card {
+  background: var(--card-3); border: 1px dashed #fbbf24;
+  border-radius: var(--r-lg); padding: 14px;
+  display: flex; flex-direction: column;
+}
+.pending-card-top { display: flex; gap: 12px; align-items: flex-start; }
+.pending-card .symbol-tile { width: 52px; height: 52px; font-size: 18px; }
+.pending-card-head { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pending-card-name { font-family: var(--display); font-size: 20px; letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.pending-badge {
+  background: rgba(251, 191, 36, 0.15); color: #fbbf24;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(251, 191, 36, 0.5);
+}
+.pending-card .card-desc { margin-top: 12px; }
+.pending-card .request-meta { margin-top: 8px; overflow-wrap: anywhere; }
+.pending-status { margin: 10px 0 0; font-size: 13px; color: #fbbf24; font-weight: 600; }
+
+/* ---------- USD estimates (item 47) ----------
+ * Small grey dollar figures next to GNOT values — the GNOT number
+ * always stays, USD is only an estimate. The disclaimer line under
+ * the hero stats strip says plainly that testnet GNOT is worth $0. */
+.usd-note { margin: 14px 0 0; font-size: 12px; color: var(--faint); max-width: 72ch; }
+.usd-note strong { color: var(--muted); }
+.usd-est { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--faint); white-space: nowrap; }
+.stats-strip .usd-est { font-size: 13px; }
+.holding-balance .usd-est { color: var(--faint); font-size: 12px; }
+
 /* ---------- success view ---------- */
 .success-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 0 80px; }
 .success-art { width: 260px; height: 260px; filter: drop-shadow(0 0 60px rgba(115, 224, 169, 0.35)) drop-shadow(0 0 90px rgba(91, 104, 223, 0.25)); }
@@ -1003,6 +1039,8 @@ select option { background: var(--card-3); color: var(--text); }
 .explorer-block-height { font-family: var(--display); font-size: 19px; letter-spacing: 0.03em; color: var(--mint); }
 .explorer-block-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .explorer-block-hash { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: auto; overflow-wrap: anywhere; }
+.explorer-block-row { cursor: pointer; }
+.explorer-block-gnoscan { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
 .explorer-dir-list { display: flex; flex-direction: column; gap: 10px; }
 .explorer-dir-row {
   display: flex; align-items: center; gap: 12px; width: 100%;
@@ -1020,6 +1058,7 @@ select option { background: var(--card-3); color: var(--text); }
   .hero h1 { font-size: 64px; }
   .top4-grid { grid-template-columns: repeat(2, 1fr); }
   .token-grid { grid-template-columns: repeat(2, 1fr); }
+  .pending-grid { grid-template-columns: repeat(2, 1fr); }
   .how-steps { grid-template-columns: repeat(2, 1fr); }
   .header-pills { max-width: 420px; }
 }
@@ -1034,6 +1073,7 @@ select option { background: var(--card-3); color: var(--text); }
   #viewTrader .profile-stats { grid-template-columns: repeat(2, 1fr); }
   .top4-grid { grid-template-columns: 1fr; }
   .token-grid { grid-template-columns: repeat(2, 1fr); }
+  .pending-grid { grid-template-columns: repeat(2, 1fr); }
   .detail-stats { grid-template-columns: repeat(2, 1fr); }
   .how-steps { grid-template-columns: 1fr; }
   .launch-layout { grid-template-columns: 1fr; }
@@ -1046,6 +1086,7 @@ select option { background: var(--card-3); color: var(--text); }
 @media (max-width: 560px) {
   .hero h1 { font-size: 44px; }
   .token-grid { grid-template-columns: 1fr; }
+  .pending-grid { grid-template-columns: 1fr; }
   .trade-box { grid-template-columns: 1fr; }
   .feed-tools { width: 100%; }
   .feed-tools select { flex: 1; }
@@ -1089,6 +1130,9 @@ select option { background: var(--card-3); color: var(--text); }
 .earnings .section-title { margin-bottom: 10px; }
 .earnings-note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
 .earnings-note strong { color: var(--mint); }
+.earnings-actions { margin: 0 0 10px; }
+.claim-all-status { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.claim-all-status:empty { display: none; }
 .earnings-list { display: flex; flex-direction: column; gap: 10px; }
 .earnings-list .symbol-tile { width: 40px; height: 40px; font-size: 14px; flex: 0 0 auto; }
 

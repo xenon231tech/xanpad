@@ -111,6 +111,7 @@
             <div><dt>Volume</dt><dd id="statVolume" class="money">—</dd></div>
             <div><dt>Fees collected</dt><dd id="statFees" class="money">—</dd></div>
           </dl>
+          <p class="usd-note" id="usdNote">Loading USD estimates…</p>
         </div>
         <div class="hero-art" aria-hidden="true">
           <img src="assets/logo.png" alt="" width="420" height="420">
@@ -139,12 +140,22 @@
       <div class="earnings" id="earningsSection">
         <h2 class="section-title">Creator earnings</h2>
         <p class="earnings-note" id="earningsNote">Connect the wallet that created a token to see claimable creator fees.</p>
+        <div class="earnings-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="claimAllBtn" disabled>Claim all</button>
+        </div>
+        <p class="claim-all-status" id="claimAllStatus"></p>
         <div class="earnings-list" id="earningsList"></div>
       </div>
 
       <div class="recent-viewed hidden" id="recentSection">
         <h2 class="section-title">Recently viewed</h2>
         <div class="recent-row" id="recentRow"></div>
+      </div>
+
+      <div class="pending-launches" id="pendingSection">
+        <h2 class="section-title">Pending Launches <span class="section-note" id="pendingCount"></span></h2>
+        <p class="section-sub">Launch requests filed on-chain that are still waiting to deploy. The token and its pool deploy automatically within minutes — until then there is no price and no trading, because the pool does not exist yet.</p>
+        <div class="pending-grid" id="pendingGrid"></div>
       </div>
 
       <div class="feed-head">
@@ -420,7 +431,7 @@
       <div class="section-head">
         <button type="button" class="btn btn-ghost btn-sm back-btn" id="explorerBackBtn">← Back to launches</button>
         <h2 class="section-title">Explorer</h2>
-        <p>Look up tokens, addresses, transactions and blocks on the Onyx testnet — live chain data, no index, no cache. Gno.land has no Etherscan-style explorer; the official view of a realm is its gnoweb page, linked from every token below.</p>
+        <p>Look up tokens, addresses, transactions and blocks on the Onyx testnet — live chain data, no index, no cache. Every result links out to Gnoscan (the Gno.land explorer) and, for realms, to its gnoweb page with the source.</p>
       </div>
       <dl class="stats-strip explorer-strip">
         <div><dt>Latest height</dt><dd id="explorerHeight">—</dd></div>
@@ -450,8 +461,8 @@
         <div class="explorer-block-list" id="explorerBlocks"><p class="muted">Loading recent blocks…</p></div>
       </div>
       <div class="explorer-directory">
-        <h2 class="section-title">Token directory — view on gnoweb</h2>
-        <p class="section-sub">Every Xanpad token and pool realm, with its official gnoweb page. <a href="https://latest.testnets.gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2" target="_blank" rel="noopener">Registry on gnoweb ↗</a></p>
+        <h2 class="section-title">Token directory — view on gnoweb &amp; Gnoscan</h2>
+        <p class="section-sub">Every Xanpad token and pool realm, with its official gnoweb page and its Gnoscan token page. <a href="https://latest.testnets.gno.land/r/g1wxpdsh7kt77eg4pm4wc2jx9lm5q5afnx6y053r/xanpad_registry_v2" target="_blank" rel="noopener">Registry on gnoweb ↗</a></p>
         <div class="explorer-dir-list" id="explorerDirectory"><p class="muted">Loading tokens…</p></div>
       </div>
     </section>
@@ -469,6 +480,7 @@
         <div><dt>Volume</dt><dd id="analyticsVolume" class="money">—</dd></div>
         <div><dt>Fees collected</dt><dd id="analyticsFees" class="money">—</dd></div>
       </dl>
+      <p class="usd-note" id="analyticsUsdNote">Loading USD estimates…</p>
       <p class="analytics-note">Fees collected includes the 15 GNOT launch-request fee per token plus the 1% fee on every trade (0.5% creator + 0.5% platform).</p>
       <div class="analytics-block">
         <h2 class="section-title">Volume by token</h2>
